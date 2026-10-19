@@ -14,6 +14,8 @@ import type { Node, Edge } from '@xyflow/react';
 import dagre from '@dagrejs/dagre';
 import '@xyflow/react/dist/style.css';
 import { MathRenderer } from './MathRenderer';
+import { FunctionPlot, inferNodeGraphData, type GraphData } from './FunctionPlot';
+import type { NodeQuizQuestion } from './NodeQuizTab';
 
 // Unified pure hierarchical node interface
 export interface MindmapNode {
@@ -23,6 +25,8 @@ export interface MindmapNode {
   imageUrl?: string;
   imageCaption?: string;
   imageAspectRatio?: number;
+  graphData?: GraphData;
+  questions?: NodeQuizQuestion[];
   children: MindmapNode[];
 }
 
@@ -32,6 +36,7 @@ interface FlatCustomNodeData {
   summary: string;
   imageUrl?: string;
   imageCaption?: string;
+  graphData?: GraphData;
   hasChildren: boolean;
   isExpanded: boolean;
   isSelected: boolean;
@@ -44,12 +49,16 @@ function FlatCustomNode({ data }: { data: FlatCustomNodeData }) {
   const isSelected = data.isSelected;
   const isRoot = data.id === 'root';
   const hasImage = Boolean(data.imageUrl);
+  const hasGraph = Boolean(
+    data.graphData &&
+      ((Array.isArray(data.graphData.functions) && data.graphData.functions.length > 0) ||
+        (Array.isArray(data.graphData.vectors3D) && data.graphData.vectors3D.length > 0))
+  );
 
   return (
     <div 
       className={`relative bg-white border text-left flex flex-col select-none cursor-pointer transition-all duration-150 rounded-md shadow-xs
-        w-[240px]
-        ${hasImage ? 'p-3' : 'px-4 py-3 min-h-[56px] justify-between'}
+        ${hasGraph ? 'w-[280px] p-3' : `w-[240px] ${hasImage ? 'p-3' : 'px-4 py-3 min-h-[56px] justify-between'}`}
         ${isSelected ? 'border-blue-500 ring-2 ring-blue-500 shadow-sm' : 'border-slate-200 hover:border-slate-300'}
       `}
       onClick={data.onSelect}
@@ -114,6 +123,18 @@ function FlatCustomNode({ data }: { data: FlatCustomNodeData }) {
           </button>
         )}
       </div>
+
+      {/* Embedded Interactive 2D/3D Graph Card (contained within the node itself) */}
+      {hasGraph && data.graphData && (
+        <div className="mt-2.5 w-full">
+          <FunctionPlot
+            data={data.graphData}
+            width={254}
+            height={155}
+            compact
+          />
+        </div>
+      )}
 
       {/* Source handle - transparent connection anchor */}
       <Handle 
@@ -200,6 +221,7 @@ function MindmapCanvasInner({
       summary: string;
       imageUrl?: string;
       imageCaption?: string;
+      graphData?: GraphData;
       hasChildren: boolean;
       isExpanded: boolean;
       width: number;
@@ -213,9 +235,21 @@ function MindmapCanvasInner({
       const isExpanded = expandedIds.has(node.id);
       const hasChildren = Boolean(node.children && node.children.length > 0);
       const hasImage = Boolean(node.imageUrl);
+      const resolvedGraph = node.graphData || inferNodeGraphData(node.label, node.summary, node.id === 'root');
+      const hasGraph = Boolean(
+        resolvedGraph &&
+          ((Array.isArray(resolvedGraph.functions) && resolvedGraph.functions.length > 0) ||
+            (Array.isArray(resolvedGraph.vectors3D) && resolvedGraph.vectors3D.length > 0))
+      );
 
-      const width = 240;
-      const height = hasImage ? 190 : 56;
+      const width = hasGraph ? 280 : 240;
+      const height = hasGraph
+        ? hasImage
+          ? 410
+          : 260
+        : hasImage
+          ? 190
+          : 56;
 
       nodeList.push({
         id: node.id,
@@ -223,11 +257,12 @@ function MindmapCanvasInner({
         summary: node.summary,
         imageUrl: node.imageUrl,
         imageCaption: node.imageCaption,
+        graphData: resolvedGraph,
         hasChildren,
         isExpanded,
         width,
         height,
-        nodeObj: node,
+        nodeObj: resolvedGraph ? { ...node, graphData: resolvedGraph } : node,
       });
 
       if (isExpanded && hasChildren) {
@@ -259,6 +294,7 @@ function MindmapCanvasInner({
           summary: n.summary,
           imageUrl: n.imageUrl,
           imageCaption: n.imageCaption,
+          graphData: n.graphData,
           hasChildren: n.hasChildren,
           isExpanded: n.isExpanded,
           isSelected: n.id === selectedNodeId,
@@ -299,6 +335,15 @@ function MindmapCanvasInner({
       }
     }
   }, [mindmap?.id, flowNodes, setCenter]);
+
+  // Smoothly center the pressed node on the canvas when selected
+  useEffect(() => {
+    if (!selectedNodeId || flowNodes.length === 0) return;
+    const targetNode = flowNodes.find(n => n.id === selectedNodeId);
+    if (targetNode && targetNode.position) {
+      setCenter(targetNode.position.x + 140, targetNode.position.y + 90, { zoom: 1.0, duration: 350 });
+    }
+  }, [selectedNodeId, flowNodes, setCenter]);
 
   if (!mindmap) {
     return (

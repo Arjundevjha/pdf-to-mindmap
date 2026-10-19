@@ -1,41 +1,56 @@
-# Graph Report - .  (2026-08-13)
+# Graph Report - pdf-to-mindmap  (2026-10-19)
 
 ## Corpus Check
-- Corpus is ~14,171 words - fits in a single context window. You may not need a graph.
+- 32 files · ~43,630 words
+- Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 193 nodes · 204 edges · 19 communities (15 shown, 4 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 8 edges (avg confidence: 0.71)
+- 358 nodes · 476 edges · 28 communities (20 shown, 8 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 8 edges (avg confidence: 0.71)
 - Token cost: 0 input · 0 output
 
+## Graph Freshness
+- Built from commit: `4638b095`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
+
 ## Community Hubs (Navigation)
-- Community 0
-- Community 1
-- Community 2
-- Community 3
-- Community 4
-- Community 5
-- Community 6
-- Community 7
-- Community 8
-- Community 9
-- Community 10
-- Community 11
-- Community 12
-- Community 13
-- Community 16
+- devDependencies
+- FunctionPlot.tsx
+- main.py
+- compilerOptions
+- compilerOptions
+- dependencies
+- frontend/package.json
+- backend
+- System Architecture Overview
+- Favicon Brand Icon
+- start.sh
+- build.sh
+- SVG UI Icon Sprite Sheet
+- setup_tesseract.py
+- Robust API & UI Resilience Guidelines
+- sanitize_and_enrich_mindmap_graphs
+- backend
+- package.json
+- layout.worker.ts
+- tsconfig.json
+- backend/build.sh
+- backend/set.sh
+- setup.sh
+- set.sh
 
 ## God Nodes (most connected - your core abstractions)
 1. `compilerOptions` - 17 edges
 2. `compilerOptions` - 16 edges
-3. `generate_mindmap()` - 7 edges
-4. `System Architecture Overview` - 6 edges
-5. `get_supabase_headers()` - 5 edges
-6. `scripts` - 5 edges
-7. `useToast()` - 5 edges
-8. `UploadZone()` - 4 edges
-9. `frontend` - 4 edges
-10. `backend` - 4 edges
+3. `Robust API & UI Resilience Guidelines` - 13 edges
+4. `generate_mindmap()` - 11 edges
+5. `generate_mindmap_graphs()` - 10 edges
+6. `ensure_tesseract_installed()` - 9 edges
+7. `ocr_image_bytes()` - 8 edges
+8. `generate_node_questions()` - 8 edges
+9. `TestGraphGenerationPipeline` - 8 edges
+10. `repair_and_parse_json()` - 7 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Frontend HTML Entrypoint` --implements--> `System Architecture Overview`  [INFERRED]
@@ -46,8 +61,8 @@
   backend/requirements.txt → ARCHITECTURE.md
 - `Favicon Brand Icon` --semantically_similar_to--> `Vite Brand Logo`  [INFERRED] [semantically similar]
   frontend/public/favicon.svg → frontend/src/assets/vite.svg
-- `React TypeScript Vite Template Guide` --conceptually_related_to--> `Frontend HTML Entrypoint`  [INFERRED]
-  frontend/README.md → frontend/index.html
+- `ocr_image_bytes()` --calls--> `configure_tessdata_prefix()`  [EXTRACTED]
+  backend/main.py → backend/setup_tesseract.py
 
 ## Import Cycles
 - None detected.
@@ -55,71 +70,91 @@
 ## Hyperedges (group relationships)
 - **Study App Core System Architecture** — architecture_system_overview, handoff_session_summary, backend_requirements_dependencies [EXTRACTED 1.00]
 
-## Communities (19 total, 4 thin omitted)
+## Communities (28 total, 8 thin omitted)
 
-### Community 0 - "Community 0"
+### Community 0 - "devDependencies"
 Cohesion: 0.06
-Nodes (31): autoprefixer, eslint, @eslint/js, eslint-plugin-react-hooks, eslint-plugin-react-refresh, devDependencies, autoprefixer, eslint (+23 more)
+Nodes (33): autoprefixer, eslint, @eslint/js, eslint-plugin-react-hooks, eslint-plugin-react-refresh, devDependencies, autoprefixer, eslint (+25 more)
 
-### Community 1 - "Community 1"
-Cohesion: 0.12
-Nodes (20): App(), DocumentItem, parseBoldText(), parseSummaryText(), FlatCustomNode(), MindmapCanvas(), MindmapCanvasProps, MindmapNode (+12 more)
+### Community 1 - "FunctionPlot.tsx"
+Cohesion: 0.08
+Nodes (37): App(), SavedDocument, FunctionPlot, GraphData, inferNodeGraphData(), ALLOWED_MATH_WORDS, balanceMathBraces(), formatPureMathSegment() (+29 more)
 
-### Community 2 - "Community 2"
-Cohesion: 0.12
-Nodes (21): clean_json_string(), consolidate_summaries(), delete_document(), DocumentSavePayload, generate_mindmap(), get_documents(), get_supabase_headers(), get_system_prompt() (+13 more)
+### Community 2 - "main.py"
+Cohesion: 0.06
+Nodes (50): auth_forgot_password(), auth_reset_password(), auth_signin(), auth_signup(), AuthRequest, clean_extracted_text(), clean_json_string(), configure_tessdata_prefix() (+42 more)
 
-### Community 3 - "Community 3"
+### Community 3 - "compilerOptions"
 Cohesion: 0.09
-Nodes (22): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, jsx, lib, module, moduleDetection, moduleResolution (+14 more)
+Nodes (22): ES2023, DOM, src, vite/client, compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, jsx (+14 more)
 
-### Community 4 - "Community 4"
+### Community 4 - "compilerOptions"
 Cohesion: 0.10
-Nodes (20): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib, module, moduleDetection, moduleResolution, noEmit (+12 more)
+Nodes (20): ES2023, node, vite.config.ts, compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib, module (+12 more)
 
-### Community 5 - "Community 5"
-Cohesion: 0.18
-Nodes (11): dependencies, lucide-react, react, react-dom, @supabase/supabase-js, @xyflow/react, lucide-react, react (+3 more)
+### Community 5 - "dependencies"
+Cohesion: 0.07
+Nodes (27): @dagrejs/dagre, dependencies, @dagrejs/dagre, function-plot, katex, lucide-react, react, react-dom (+19 more)
 
-### Community 6 - "Community 6"
+### Community 6 - "frontend/package.json"
 Cohesion: 0.20
 Nodes (9): name, private, scripts, build, dev, lint, preview, type (+1 more)
 
-### Community 7 - "Community 7"
-Cohesion: 0.20
-Nodes (9): entrypoint, root, routePrefix, experimentalServices, backend, frontend, framework, root (+1 more)
+### Community 7 - "backend"
+Cohesion: 0.14
+Nodes (19): compileMathExpression(), DEFAULT_COLORS, formatLegendLabelForMath(), FunctionPlotProps, GraphAnnotation, GraphFunctionItem, GraphParametric3D, GraphPoint (+11 more)
 
-### Community 8 - "Community 8"
+### Community 8 - "System Architecture Overview"
 Cohesion: 0.22
 Nodes (9): Distributed Multi-Model LLM Routing, Dual-Layer PDF Extraction, Dynamic Tree Layout Algorithm, Hybrid Storage & Sync Architecture, System Architecture Overview, Backend Python Dependencies, Frontend HTML Entrypoint, React TypeScript Vite Template Guide (+1 more)
 
-### Community 9 - "Community 9"
-Cohesion: 0.22
-Nodes (8): author, description, keywords, license, name, scripts, start, version
-
-### Community 10 - "Community 10"
+### Community 10 - "Favicon Brand Icon"
 Cohesion: 0.50
 Nodes (4): Favicon Brand Icon, Hero Isometric Layer Graphic, React Framework Logo, Vite Brand Logo
 
+### Community 20 - "setup_tesseract.py"
+Cohesion: 0.17
+Nodes (15): configure_tessdata_prefix(), _download_file(), _ensure_executable(), ensure_tesseract_installed(), _get_target_bin_paths(), get_tesseract_cmd(), Automatic User-Space Tesseract Provisioner for Linux / Render / PaaS environment, Ensures user, group, and other execute permissions are set on the binary. (+7 more)
+
+### Community 21 - "Robust API & UI Resilience Guidelines"
+Cohesion: 0.14
+Nodes (13): 10. Tri-Cloud LLM Federation & Dynamic Failover (Groq, Gemini, OpenRouter), 11. Large Document Chunking & 25x Generation Acceleration, 12. OCR Mathematical Syntax Healing & Delimiter Auto-Wrapping, 1. Input Validation & Error Boundaries, 2. API Resilience & Rate Limit Mitigation, 3. LLM Compatibility & Model Pools, 4. Document Consolidation, 5. Agent Subprocess Isolation & Security Invariants (+5 more)
+
+### Community 22 - "sanitize_and_enrich_mindmap_graphs"
+Cohesion: 0.09
+Nodes (29): _apply_llm_graphs_to_mindmap(), _collect_mindmap_nodes_for_graphs(), detect_subject_from_text(), generate_mindmap_graphs(), generate_node_questions(), get_mindmap_graphs_system_prompt(), get_node_questions_system_prompt(), get_system_prompt() (+21 more)
+
+### Community 24 - "backend"
+Cohesion: 0.20
+Nodes (9): entrypoint, root, routePrefix, experimentalServices, backend, frontend, framework, root (+1 more)
+
+### Community 25 - "package.json"
+Cohesion: 0.22
+Nodes (8): author, description, keywords, license, name, scripts, start, version
+
+### Community 26 - "layout.worker.ts"
+Cohesion: 0.40
+Nodes (4): LayoutEdgeInput, LayoutNodeInput, LayoutWorkerInput, LayoutWorkerOutput
+
 ## Knowledge Gaps
-- **93 isolated node(s):** `build.sh script`, `name`, `private`, `version`, `type` (+88 more)
+- **134 isolated node(s):** `build.sh script`, `set.sh script`, `setup.sh script`, `build.sh script`, `name` (+129 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **8 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `devDependencies` connect `Community 0` to `Community 6`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
-- **Why does `dependencies` connect `Community 5` to `Community 6`?**
-  _High betweenness centrality (0.025) - this node is a cross-community bridge._
-- **What connects `build.sh script`, `name`, `private` to the rest of the system?**
-  _93 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.06451612903225806 - nodes in this community are weakly interconnected._
-- **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.11965811965811966 - nodes in this community are weakly interconnected._
-- **Should `Community 2` be split into smaller, more focused modules?**
-  _Cohesion score 0.12 - nodes in this community are weakly interconnected._
-- **Should `Community 3` be split into smaller, more focused modules?**
-  _Cohesion score 0.08695652173913043 - nodes in this community are weakly interconnected._
+- **Why does `devDependencies` connect `devDependencies` to `frontend/package.json`?**
+  _High betweenness centrality (0.026) - this node is a cross-community bridge._
+- **Why does `dependencies` connect `dependencies` to `frontend/package.json`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
+- **Why does `ensure_tesseract_installed()` connect `setup_tesseract.py` to `main.py`?**
+  _High betweenness centrality (0.006) - this node is a cross-community bridge._
+- **What connects `build.sh script`, `set.sh script`, `setup.sh script` to the rest of the system?**
+  _134 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `devDependencies` be split into smaller, more focused modules?**
+  _Cohesion score 0.06060606060606061 - nodes in this community are weakly interconnected._
+- **Should `FunctionPlot.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.08019323671497584 - nodes in this community are weakly interconnected._
+- **Should `main.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.061683599419448475 - nodes in this community are weakly interconnected._

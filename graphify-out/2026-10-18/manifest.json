@@ -1,0 +1,192 @@
+{
+  "backend/main.py": {
+    "mtime": 1792320719.1973886,
+    "ast_hash": "6c96bb3b29ee3194db8795b29cb97772",
+    "semantic_hash": ""
+  },
+  "build.sh": {
+    "mtime": 1788699619.4902158,
+    "ast_hash": "d2531aa93161ea5396b998d8ba8ba153",
+    "semantic_hash": ""
+  },
+  "frontend/eslint.config.js": {
+    "mtime": 1788217345.8553483,
+    "ast_hash": "0355276bc79439afe3c53e3a2470ca1e",
+    "semantic_hash": "0355276bc79439afe3c53e3a2470ca1e"
+  },
+  "frontend/package.json": {
+    "mtime": 1792319434.805479,
+    "ast_hash": "9c53c09fb1c17b27adc6e7cfb0e82be0",
+    "semantic_hash": ""
+  },
+  "frontend/postcss.config.js": {
+    "mtime": 1788217345.856457,
+    "ast_hash": "ef3ba2a81ba19f8ea5ddf625521e96f0",
+    "semantic_hash": "ef3ba2a81ba19f8ea5ddf625521e96f0"
+  },
+  "frontend/src/App.tsx": {
+    "mtime": 1792319670.7163959,
+    "ast_hash": "ab53cc45dca412a3169f3fa0a5324ed4",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/MindmapCanvas.tsx": {
+    "mtime": 1792320037.0392303,
+    "ast_hash": "4048271a8339f2a9c86a8447b375961b",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/Toast.tsx": {
+    "mtime": 1788217345.8582883,
+    "ast_hash": "6a772717ec0df9fe164e01d4f09b5860",
+    "semantic_hash": "6a772717ec0df9fe164e01d4f09b5860"
+  },
+  "frontend/src/components/UploadZone.tsx": {
+    "mtime": 1788684195.0883749,
+    "ast_hash": "0e1faa8c225e926a234b3be33d6afbf3",
+    "semantic_hash": ""
+  },
+  "frontend/src/main.tsx": {
+    "mtime": 1788217345.8585532,
+    "ast_hash": "9d3b3e67d3b3a27b11f39ca40e6f0893",
+    "semantic_hash": "9d3b3e67d3b3a27b11f39ca40e6f0893"
+  },
+  "frontend/tailwind.config.js": {
+    "mtime": 1788217345.8587308,
+    "ast_hash": "0116e83052c059b79b9488f052056d01",
+    "semantic_hash": "0116e83052c059b79b9488f052056d01"
+  },
+  "frontend/tsconfig.app.json": {
+    "mtime": 1788217345.858919,
+    "ast_hash": "136630b5accce1ca50663df229534a26",
+    "semantic_hash": "136630b5accce1ca50663df229534a26"
+  },
+  "frontend/tsconfig.json": {
+    "mtime": 1788217345.8589807,
+    "ast_hash": "a3d39fa780ebff65444de257f291ce6c",
+    "semantic_hash": "a3d39fa780ebff65444de257f291ce6c"
+  },
+  "frontend/tsconfig.node.json": {
+    "mtime": 1788217345.8590457,
+    "ast_hash": "70bdd0a673bcfc0e828080b306e7c680",
+    "semantic_hash": "70bdd0a673bcfc0e828080b306e7c680"
+  },
+  "frontend/vite.config.ts": {
+    "mtime": 1788217345.859108,
+    "ast_hash": "88439104b3c207f17d33ef3160e3b080",
+    "semantic_hash": "88439104b3c207f17d33ef3160e3b080"
+  },
+  "package.json": {
+    "mtime": 1788217345.8629832,
+    "ast_hash": "62f80df8c4ab0eef105aea5737a4b417",
+    "semantic_hash": "62f80df8c4ab0eef105aea5737a4b417"
+  },
+  "start.sh": {
+    "mtime": 1788217701.6157744,
+    "ast_hash": "161ab3283f4207d0c9ab93df1149d5ff",
+    "semantic_hash": ""
+  },
+  "vercel.json": {
+    "mtime": 1788217345.863118,
+    "ast_hash": "3c238f05723fd76405cb72927db3314e",
+    "semantic_hash": "3c238f05723fd76405cb72927db3314e"
+  },
+  "ARCHITECTURE.md": {
+    "mtime": 1788217345.8541517,
+    "ast_hash": "8a5baed3435ddc32a0a364a54c04c07d",
+    "semantic_hash": ""
+  },
+  "backend/requirements.txt": {
+    "mtime": 1788217345.8548768,
+    "ast_hash": "a868c36a883ee6a1ca73ba166f518100",
+    "semantic_hash": "a868c36a883ee6a1ca73ba166f518100"
+  },
+  "frontend/README.md": {
+    "mtime": 1788217345.8552709,
+    "ast_hash": "f6e3faf55d738cf2affe1b44195f27cf",
+    "semantic_hash": "f6e3faf55d738cf2affe1b44195f27cf"
+  },
+  "frontend/index.html": {
+    "mtime": 1788217345.8554385,
+    "ast_hash": "05751414ef9cf232f880830392f14059",
+    "semantic_hash": ""
+  },
+  "handoff.md": {
+    "mtime": 1788701501.3656301,
+    "ast_hash": "046af98d944d62764d0efb9c12a446a5",
+    "semantic_hash": ""
+  },
+  "frontend/public/favicon.svg": {
+    "mtime": 1788217345.8566625,
+    "ast_hash": "7e840862161341271697daa99a40d76b",
+    "semantic_hash": "7e840862161341271697daa99a40d76b"
+  },
+  "frontend/public/icons.svg": {
+    "mtime": 1788217345.8568294,
+    "ast_hash": "3b4fcfcf393eca4d264dca4a4663bc37",
+    "semantic_hash": "3b4fcfcf393eca4d264dca4a4663bc37"
+  },
+  "frontend/src/assets/hero.png": {
+    "mtime": 1788217345.857438,
+    "ast_hash": "aead493361b27e7510691c5d7072dfc1",
+    "semantic_hash": "aead493361b27e7510691c5d7072dfc1"
+  },
+  "frontend/src/assets/react.svg": {
+    "mtime": 1788217345.8576035,
+    "ast_hash": "f0402b67b6ce880f65666bb49e841696",
+    "semantic_hash": "f0402b67b6ce880f65666bb49e841696"
+  },
+  "frontend/src/assets/vite.svg": {
+    "mtime": 1788217345.8577394,
+    "ast_hash": "9960a24288958394ac50e57ff638b036",
+    "semantic_hash": "9960a24288958394ac50e57ff638b036"
+  },
+  "backend/build.sh": {
+    "mtime": 1788700469.491791,
+    "ast_hash": "00b8f2b889639758060bd110b43d0303",
+    "semantic_hash": ""
+  },
+  "backend/set.sh": {
+    "mtime": 1788701312.3235297,
+    "ast_hash": "19460faedf9d4e3a83c1677ca2c50aec",
+    "semantic_hash": ""
+  },
+  "backend/setup.sh": {
+    "mtime": 1788701310.3412993,
+    "ast_hash": "19460faedf9d4e3a83c1677ca2c50aec",
+    "semantic_hash": ""
+  },
+  "backend/setup_tesseract.py": {
+    "mtime": 1788701108.7410557,
+    "ast_hash": "bb149a8e463e0330b573e816c239db3a",
+    "semantic_hash": ""
+  },
+  "backend/test_graph_generation.py": {
+    "mtime": 1792320812.6758697,
+    "ast_hash": "8f090e9b335b35291bd4c42f3af902bd",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/FunctionPlot.tsx": {
+    "mtime": 1792320323.494662,
+    "ast_hash": "e0bdd0bc4e820da717c727365d06dcb4",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/MathRenderer.tsx": {
+    "mtime": 1792320717.380914,
+    "ast_hash": "b6d28f450b5e6871ed70b35be97e653a",
+    "semantic_hash": ""
+  },
+  "frontend/src/workers/layout.worker.ts": {
+    "mtime": 1788217345.8586586,
+    "ast_hash": "bde6a9577c8617f0d575cafc58e85e9e",
+    "semantic_hash": ""
+  },
+  "set.sh": {
+    "mtime": 1788701473.064676,
+    "ast_hash": "68f826607d635994578154779f1f70d0",
+    "semantic_hash": ""
+  },
+  ".gemini/skills/api-ui-resilience/SKILL.md": {
+    "mtime": 1788684691.636208,
+    "ast_hash": "0ebcd27680687f337889799a1459bf2b",
+    "semantic_hash": ""
+  }
+}

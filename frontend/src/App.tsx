@@ -4,6 +4,8 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { UploadZone } from './components/UploadZone';
 import { MindmapCanvas, type MindmapNode } from './components/MindmapCanvas';
 import { MathRenderer } from './components/MathRenderer';
+import { FunctionPlot } from './components/FunctionPlot';
+import { NodeQuizTab, generateClientFallbackQuestions, type NodeQuizQuestion } from './components/NodeQuizTab';
 import { useToast } from './components/Toast';
 import { 
   Maximize2, 
@@ -15,7 +17,9 @@ import {
   Cpu, 
   Undo2,
   UnfoldVertical,
-  FoldVertical
+  FoldVertical,
+  Sparkles,
+  HelpCircle
 } from 'lucide-react';
 
 // Document storage model
@@ -351,7 +355,10 @@ export default function App() {
     setUndoHistory([]);
   };
 
-  // Handle new mindmap generation
+  // Handle new mindmap generation:
+  // 1. Immediately render generated content from Stage 1 (/api/generate-mindmap)
+  // 2. Call Stage 2 (/api/generate-mindmap-graphs) as a separate LLM prompt/call after content is generated
+  // 3. Questions are generated on-demand via Stage 3 (/api/generate-node-questions) when "Generate Questions" is clicked
   const handleMindmapGenerated = async (filename: string, mindmapData: MindmapNode) => {
     const newDocId = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString();
     const newDoc: SavedDocument = {
@@ -361,14 +368,40 @@ export default function App() {
       userEmail: currentUserEmail || undefined
     };
 
-    // Update local state for instant user feedback
+    // Update local state for instant user feedback with generated content
     setDocuments(prev => [newDoc, ...prev]);
     setActiveDocId(newDoc.id);
 
     // Open in collapsed form by default - user expands branches on demand
     setExpandedIds(new Set());
-    setSelectedNode(mindmapData); // Auto-open Details Panel for the root node
+    setSelectedNode(mindmapData);
     setUndoHistory([]);
+
+    // Stage 2: Separate post-content call to generate graphs & images for applicable nodes
+    let finalMindmapData = mindmapData;
+    try {
+      const graphResp = await fetch(`${API_BASE}/generate-mindmap-graphs`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mindmapData,
+          subject: selectedSubject,
+          model: selectedModel,
+        }),
+      });
+      if (graphResp.ok) {
+        const graphJson = await graphResp.json();
+        if (graphJson && graphJson.mindmapData) {
+          finalMindmapData = graphJson.mindmapData as MindmapNode;
+          setDocuments(prev =>
+            prev.map(doc => (doc.id === newDocId ? { ...doc, data: finalMindmapData } : doc))
+          );
+          setSelectedNode(prev => (prev && prev.id === 'root' ? finalMindmapData : prev));
+        }
+      }
+    } catch (graphErr) {
+      console.warn('Post-content graph generation call fell back to local inference:', graphErr);
+    }
 
     // Background sync to database
     if (currentUserEmail) {
@@ -381,7 +414,7 @@ export default function App() {
           body: JSON.stringify({
             id: newDoc.id,
             name: newDoc.name,
-            data: newDoc.data,
+            data: finalMindmapData,
             userEmail: currentUserEmail
           }),
         });
@@ -533,10 +566,125 @@ export default function App() {
     }
   };
 
-  // Select node to show details panel or null to close
+  // Active tab inside the centered expanded node modal ('content' | 'questions')
+  const [activeNodeTab, setActiveNodeTab] = useState<'content' | 'questions'>('content');
+  const [isGeneratingQuestions, setIsGeneratingQuestions] = useState<boolean>(false);
+  const [selectedAnswersByNode, setSelectedAnswersByNode] = useState<Record<string, Record<string, number>>>({});
+
+  // Select node to show centered expanded modal or null to close
   const handleSelectNode = (node: MindmapNode | null) => {
     setSelectedNode(node);
+    if (node && (!selectedNode || selectedNode.id !== node.id)) {
+      setActiveNodeTab('content');
+    }
   };
+
+  // Recursively attach generated questions to a node inside a mindmap tree
+  const attachQuestionsToNodeTree = (
+    root: MindmapNode,
+    targetNodeId: string,
+    questions: NodeQuizQuestion[]
+  ): MindmapNode => {
+    const updatedChildren = (root.children || []).map((child) =>
+      attachQuestionsToNodeTree(child, targetNodeId, questions)
+    );
+    if (root.id === targetNodeId) {
+      return { ...root, questions, children: updatedChildren };
+    }
+    return { ...root, children: updatedChildren };
+  };
+
+  // On-demand question generator triggered when "Generate Questions" button is pressed inside a node
+  const handleGenerateNodeQuestions = async (targetNode: MindmapNode) => {
+    setActiveNodeTab('questions');
+    setIsGeneratingQuestions(true);
+
+    // Clear previous selections for this node so the student starts fresh
+    setSelectedAnswersByNode((prev) => {
+      const next = { ...prev };
+      delete next[targetNode.id];
+      return next;
+    });
+
+    let generatedQuestions: NodeQuizQuestion[] = [];
+    try {
+      const response = await fetch(`${API_BASE}/generate-node-questions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nodeId: targetNode.id,
+          nodeLabel: targetNode.label,
+          nodeSummary: targetNode.summary,
+          subject: selectedSubject,
+          model: selectedModel === 'auto-smart-routing' ? 'openai/gpt-oss-20b' : selectedModel,
+          count: 3,
+        }),
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        if (Array.isArray(result.questions) && result.questions.length > 0) {
+          generatedQuestions = result.questions;
+        }
+      }
+    } catch {
+      // Fallback to deterministic client-side generator when working offline
+    }
+
+    if (generatedQuestions.length === 0) {
+      generatedQuestions = generateClientFallbackQuestions(targetNode.label, targetNode.summary);
+    }
+
+    // Update selectedNode and active document tree
+    setSelectedNode((prev) =>
+      prev && prev.id === targetNode.id ? { ...prev, questions: generatedQuestions } : prev
+    );
+
+    if (activeDoc) {
+      setDocuments((prevDocs) =>
+        prevDocs.map((doc) =>
+          doc.id === activeDoc.id
+            ? {
+                ...doc,
+                data: attachQuestionsToNodeTree(doc.data, targetNode.id, generatedQuestions),
+              }
+            : doc
+        )
+      );
+    }
+
+    setIsGeneratingQuestions(false);
+  };
+
+  const handleSelectQuizAnswer = (nodeId: string, questionId: string, optionIndex: number) => {
+    setSelectedAnswersByNode((prev) => ({
+      ...prev,
+      [nodeId]: {
+        ...(prev[nodeId] || {}),
+        [questionId]: optionIndex,
+      },
+    }));
+  };
+
+  const handleResetQuizAnswers = (nodeId: string) => {
+    setSelectedAnswersByNode((prev) => {
+      const next = { ...prev };
+      delete next[nodeId];
+      return next;
+    });
+  };
+
+  // Close expanded node modal when pressing Escape
+  useEffect(() => {
+    if (!selectedNode) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedNode(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedNode]);
 
 
 
@@ -921,63 +1069,182 @@ export default function App() {
           />
         </div>
 
-        {/* SIDE PANEL: Slide-out detailed summary */}
-        <div 
-          className={`absolute top-0 right-0 h-full bg-white border-l border-slate-200 shadow-xl transition-all duration-300 z-[1000] flex flex-col overflow-hidden
-            ${selectedNode ? 'w-[380px]' : 'w-0 border-l-0'}
-          `}
-        >
-          {selectedNode && (
-            <>
-              {/* Header */}
-              <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 select-none">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                  Details Panel
-                </span>
-                <button
-                  onClick={() => setSelectedNode(null)}
-                  className="text-slate-400 hover:text-slate-600 p-0.5 hover:bg-slate-100 transition-none"
-                >
-                  <X className="w-4 h-4 stroke-[1.5]" />
-                </button>
-              </div>
-
-              {/* Content */}
-              <div className="flex-1 overflow-y-auto p-5 space-y-4">
-                <div>
-                  <h3 className="text-base font-bold text-slate-800 leading-snug mb-1.5 font-sans">
-                    <MathRenderer content={selectedNode.label} inline className="text-base font-bold text-slate-800" />
-                  </h3>
-                  <div className="h-[2px] bg-slate-100 w-10"></div>
+        {/* CENTERED EXPANDED NODE MODAL: Blurs everything behind it and centers node contents on screen */}
+        {selectedNode && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedNode.label}
+            onClick={() => setSelectedNode(null)}
+            className="fixed inset-0 z-[1000] flex items-center justify-center p-4 sm:p-6 bg-slate-900/35 backdrop-blur-md transition-all duration-200"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-2xl max-h-[88vh] bg-white rounded-2xl border border-slate-200/90 shadow-2xl flex flex-col overflow-hidden"
+            >
+              {/* Header with In-Node Tabs (Content | Questions) & Generate Question Button */}
+              <div className="px-6 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/90 select-none">
+                {/* Segmented Tabs: Content | Questions */}
+                <div className="inline-flex items-center p-1 rounded-xl bg-slate-200/75 border border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => setActiveNodeTab('content')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                      activeNodeTab === 'content'
+                        ? 'bg-white text-slate-900 shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <BookOpen className="w-3.5 h-3.5 text-blue-600" />
+                    Content
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveNodeTab('questions')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                      activeNodeTab === 'questions'
+                        ? 'bg-white text-slate-900 shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <HelpCircle className="w-3.5 h-3.5 text-blue-600" />
+                    Questions
+                    {selectedNode.questions && selectedNode.questions.length > 0 && (
+                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">
+                        {selectedNode.questions.length}
+                      </span>
+                    )}
+                  </button>
                 </div>
 
-                {/* 1. Educational Image (if attached) */}
-                {selectedNode.imageUrl && (
-                  <div className="w-full bg-slate-100 rounded-md border border-slate-100 overflow-hidden">
-                    <img 
-                      src={selectedNode.imageUrl} 
-                      alt={selectedNode.imageCaption || selectedNode.label}
-                      className="w-full max-h-[180px] object-cover"
-                      loading="lazy"
-                    />
-                    {selectedNode.imageCaption && (
-                      <div className="p-2 bg-slate-50 border-t border-slate-100">
-                        <span className="text-[10px] text-slate-500 font-sans block italic">
-                          {selectedNode.imageCaption}
-                        </span>
+                {/* Action Controls: Generate Question + Expand/Collapse Sub-nodes + Close */}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateNodeQuestions(selectedNode)}
+                    disabled={isGeneratingQuestions}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-lg shadow-2xs cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    {isGeneratingQuestions
+                      ? 'Generating...'
+                      : selectedNode.questions && selectedNode.questions.length > 0
+                        ? 'Regenerate Questions'
+                        : 'Generate Questions'}
+                  </button>
+
+                  {selectedNode.children && selectedNode.children.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleNodeExpand(selectedNode.id)}
+                      className="px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 hover:text-slate-800 cursor-pointer"
+                    >
+                      {expandedIds.has(selectedNode.id) ? 'Collapse Sub-nodes' : 'Expand Sub-nodes'}
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedNode(null)}
+                    aria-label="Close expanded node view"
+                    className="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-200/60 cursor-pointer"
+                  >
+                    <X className="w-4 h-4 stroke-[1.75]" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Scrollable Centered Body */}
+              <div className="flex-1 overflow-y-auto overscroll-contain p-6 space-y-5">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 leading-snug mb-2 font-sans">
+                    <MathRenderer content={selectedNode.label} inline className="text-lg font-bold text-slate-900" />
+                  </h2>
+                  <div className="h-[2px] bg-blue-500/80 w-12 rounded-full"></div>
+                </div>
+
+                {activeNodeTab === 'content' ? (
+                  <>
+                    {/* 1. Educational Image (if attached) */}
+                    {selectedNode.imageUrl && (
+                      <div className="w-full bg-slate-100 rounded-xl border border-slate-200/80 overflow-hidden">
+                        <img
+                          src={selectedNode.imageUrl}
+                          alt={selectedNode.imageCaption || selectedNode.label}
+                          className="w-full max-h-[260px] object-cover"
+                          loading="lazy"
+                        />
+                        {selectedNode.imageCaption && (
+                          <div className="p-2.5 bg-slate-50 border-t border-slate-100">
+                            <span className="text-[11px] text-slate-500 font-sans block italic">
+                              {selectedNode.imageCaption}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     )}
-                  </div>
-                )}
 
-                {/* 2. Structured KaTeX & Markdown Summary */}
-                <div className="space-y-2 pt-1">
-                  <MathRenderer content={selectedNode.summary} />
-                </div>
+                    {/* 2. Interactive 2D/3D Graph (if attached) */}
+                    {selectedNode.graphData && (
+                      <div className="w-full flex justify-center">
+                        <FunctionPlot
+                          data={selectedNode.graphData}
+                          width={580}
+                          height={280}
+                          interactive
+                        />
+                      </div>
+                    )}
+
+                    {/* 3. Structured KaTeX & Markdown Summary */}
+                    <div className="space-y-2.5 pt-1">
+                      <MathRenderer content={selectedNode.summary} />
+                    </div>
+
+                    {/* 4. Bottom Call-to-Action to Generate / View Questions */}
+                    <div className="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between gap-3 bg-slate-50/70 p-3.5 rounded-xl">
+                      <div>
+                        <span className="text-xs font-bold text-slate-800 block">
+                          Ready to test your understanding of this concept?
+                        </span>
+                        <span className="text-[11px] text-slate-500">
+                          Generate multiple-choice questions with step-by-step workings and mistake explanations.
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          selectedNode.questions && selectedNode.questions.length > 0
+                            ? setActiveNodeTab('questions')
+                            : handleGenerateNodeQuestions(selectedNode)
+                        }
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 shrink-0 cursor-pointer"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        {selectedNode.questions && selectedNode.questions.length > 0
+                          ? `View Questions (${selectedNode.questions.length})`
+                          : 'Generate Questions'}
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <NodeQuizTab
+                    nodeId={selectedNode.id}
+                    nodeLabel={selectedNode.label}
+                    questions={selectedNode.questions || []}
+                    selectedAnswers={selectedAnswersByNode[selectedNode.id] || {}}
+                    isGenerating={isGeneratingQuestions}
+                    onSelectAnswer={(questionId, optIdx) =>
+                      handleSelectQuizAnswer(selectedNode.id, questionId, optIdx)
+                    }
+                    onResetAnswers={() => handleResetQuizAnswers(selectedNode.id)}
+                    onGenerateQuestions={() => handleGenerateNodeQuestions(selectedNode)}
+                  />
+                )}
               </div>
-            </>
-          )}
-        </div>
+            </div>
+          </div>
+        )}
 
 
       </main>

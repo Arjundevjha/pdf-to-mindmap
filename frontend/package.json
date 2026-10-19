@@ -14,6 +14,7 @@
     "@supabase/supabase-js": "^2.108.2",
     "@types/katex": "^0.16.8",
     "@xyflow/react": "^12.11.0",
+    "function-plot": "^1.26.0",
     "katex": "^0.18.4",
     "lucide-react": "^1.21.0",
     "react": "^19.2.6",
