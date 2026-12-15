@@ -1,0 +1,338 @@
+\documentclass[10pt,a4paper,oneside]{article}
+
+% --- Compulsory SRP Layout & Typography (4-SRP Compulsory Format Scientific Paper) ---
+% Single-spaced, 1-column, A4, 2.5 cm margins, Times New Roman 10pt, bottom-right page numbers
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{newtxtext,newtxmath} % Times New Roman 10pt + matching math
+\usepackage{setspace}
+\singlespacing
+
+% --- Standard Academic Packages ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+
+% --- Page Numbering: Bottom Right Corner (Compulsory) ---
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[R]{\thepage}
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \renewcommand{\headrulewidth}{0pt}
+  \fancyfoot[R]{\thepage}
+}
+
+% --- SRP Section Formatting (Bold/Italics Only, 10pt Times New Roman, 4-6 Page Limit) ---
+\usepackage{titlesec}
+\titleformat{\section}{\centering\normalfont\fontsize{10}{12}\bfseries}{}{0pt}{}
+\titleformat{\subsection}{\normalfont\fontsize{10}{12}\bfseries\itshape}{}{0pt}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\titlespacing*{\subsection}{0pt}{7pt}{3pt}
+
+% Suppress default Bibliography title so centered SRP "References" heading is used
+\renewcommand{\refname}{}
+
+\begin{document}
+
+% ==============================================================================
+% 1. TITLE, AUTHORS, AND AFFILIATION
+% ==============================================================================
+\begin{center}
+    {\bfseries Evaluating AI-Generated Interactive Mind Maps for Mitigating Cognitive Load and Task Paralysis in O-Level Students with ADHD Profiles\par}
+    \vspace{0.6em}
+    {\underline{Arjun Dev Jha}\textsuperscript{1}, Assoc Prof Anandha Gopalan\textsuperscript{2}\par}
+    \vspace{0.3em}
+    {\itshape
+    \textsuperscript{1}SRP student, Anderson Serangoon Junior College\\
+    \textsuperscript{2}Department of Computer Science, National University of Singapore\par}
+\end{center}
+\vspace{0.3em}
+
+% ==============================================================================
+% 2. ABSTRACT (Strictly <= 150 words for SRP-Enrichment)
+% ==============================================================================
+\section*{Abstract}
+Students with Attention-Deficit/Hyperactivity Disorder (ADHD) often face working-memory overload and task paralysis when revising dense, linear study notes. This study presents \texttt{pdf-to-mindmap}, a web application that converts Singapore-Cambridge General Certificate of Education Ordinary Level (GCE O-Level) study documents into interactive mind maps with progressive disclosure, Focus Mode, one-click text simplification, text-to-speech playback, and inline micro-quizzes. To test these features within the Science Research Programme (SRP) Enrichment scope, we designed a counterbalanced $2 \times 2$ within-subjects crossover study ($N = [16]$) comparing static Portable Document Format (PDF) reading against interactive mind maps across Science, Technology, Engineering, and Mathematics (STEM) and Humanities topics under structured ADHD persona constraints. Performance is measured using Hake's normalized learning gain ($g$), recall and structural application accuracy, Paas instructional efficiency ($E$), time-to-first-action ($\text{TTFA}$), Raw NASA-TLX workload, and System Usability Scale ($\text{SUS}$) scores.
+
+\vspace{0.4em}
+\noindent\textbf{Keywords:} Attention-Deficit/Hyperactivity Disorder, Interactive Mind Maps, Cognitive Load Theory, Generative Artificial Intelligence, Human-Computer Interaction
+
+% ==============================================================================
+% 3. INTRODUCTION
+% ==============================================================================
+\section{Introduction}
+Revision materials for the Singapore-Cambridge General Certificate of Education Ordinary Level (GCE O-Level) examinations are usually distributed as multi-page Portable Document Format (PDF) worksheets and linear notes. For students with Attention-Deficit/Hyperactivity Disorder (ADHD), which affects an estimated $5.6\%$ of adolescents aged 12--18 worldwide (Salari et al. 2023), long blocks of text create high extraneous cognitive load. Under Baddeley's working memory model (Baddeley 2000) and DSM-5-TR clinical criteria (American Psychiatric Association 2022), ADHD is associated with deficits in the central executive, sustained attention, and processing speed (Shanahan et al. 2006). In schoolwork, these deficits appear as difficulty identifying main ideas in prose (Miller et al. 2013), slow task initiation, and trouble linking multi-step concepts across both reading and mathematics (Loe and Feldman 2007; Czamara et al. 2013).
+
+Visual representations such as concept maps and hierarchical mind maps reduce working-memory demands by placing relationships into an external spatial layout (Sweller 2011; Nesbit and Adesope 2006). Empirical studies show that mind-mapping interventions can improve response inhibition and lower task errors in learners with ADHD (Kajka and Kulik 2021). However, drawing mind maps by hand requires sustained executive effort. General-purpose Generative Artificial Intelligence (GenAI) chatbots also fall short: they typically return long bullet lists with high reading difficulty and few accessibility controls (Ronksley-Pavia et al. 2025), and passive reliance on AI-generated text can weaken memory recall and engagement (Kosmyna et al. 2025). Similarly, automated mind-map tools that display an entire tree at once can overwhelm students instead of helping them focus.
+
+Under SRP Project S26007 (\textit{Using AI to improve learning processes for persons with Special Educational Needs}), we built \texttt{pdf-to-mindmap}, an open-source web application designed around ADHD accessibility guidelines (McKnight 2010; Kenter et al. 2022; Tran et al. 2024). Instead of showing a full document at once, the application converts O-Level PDFs into low-stimulation interactive node graphs with progressive branch expansion, Focus Mode, structured node notes, one-click text simplification, text-to-speech playback, and inline micro-quizzes.
+
+This study evaluates \texttt{pdf-to-mindmap} against static PDF reading through two research questions:
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt, topsep=3pt]
+    \item \textbf{RQ1 (Learning Gain \& Structural Synthesis):} Does studying with \texttt{pdf-to-mindmap} produce higher normalized learning gains ($g$), especially on structural application questions, and higher instructional efficiency ($E$) than static PDF reading?
+    \item \textbf{RQ2 (Task Initiation, Cognitive Load \& Domain Variance):} Does spatial scaffolding lower task-initiation latency ($\text{TTFA}$) and perceived workload (Raw NASA-TLX) across both STEM and Humanities topics?
+\end{enumerate}
+
+% ==============================================================================
+% 4. MATERIALS AND METHODS
+% ==============================================================================
+\section{Materials and Methods}
+
+\subsection{Iterative Design Evolution: Iteration 1 to Iteration 2}
+The application was developed across two main iterations shaped by a pilot Usability and Accessibility Survey conducted in July 2026 (10 SUS items, 5 ADHD-specific Likert items, and 3 open-ended questions tested on GCE O-Level notes) together with technical testing (Figure~\ref{fig:wireframes}):
+
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt, topsep=3pt]
+    \item \textbf{Iteration 1 (Initial Prototype, June 2026):} Built as a three-pane flat slate interface with a 320 px upload and document sidebar, a top bar containing a Focus Mode toggle, a React Flow canvas with custom client-side node positioning, and a right-hand \textit{Details Drawer} grouping node notes into \textit{Core Concept}, \textit{Examples}, and \textit{Connections}. The backend ran a single-pass LLM prompt on native PDF text, with no subject-specific prompts, Optical Character Recognition (OCR), math rendering, or quizzes.
+    \item \textbf{Pilot Feedback \& Testing (July--August 2026):} Pilot use and testing identified four main issues: (i) sign-up friction from email verification prompts and screen freezes; (ii) visual distractions from background canvas dot grids, visible node handle dots, drawer-close loops, and off-center node expansion; (iii) poor handling of scanned worksheets, equations, and graphs in STEM notes; and (iv) passive reading with no built-in comprehension checks.
+    \item \textbf{Iteration 2 (Refined O-Level Platform, August--October 2026):} Replaced the single-pass backend with dual-layer PDF extraction (PyMuPDF and parallel Tesseract OCR) and a three-stage LLM pipeline (Stage 1: O-Level subject-specific tree; Stage 2: 2D \texttt{function-plot} / 3D HTML5 Canvas math graphs and Wikimedia diagrams; Stage 3: on-demand in-node multiple-choice quizzes with mistake-driven feedback). On the frontend, auto-layout moved to a Dagre Web Worker, canvas grid and handle dots were removed with automatic camera centering, KaTeX math sanitization was added, and the side drawer was replaced by a centered blurred node modal with \textit{Content} and \textit{Questions} tabs.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  scale=0.95,
+  transform shape,
+  font=\sffamily\scriptsize,
+  box/.style={draw=black!70, fill=white, line width=0.5pt},
+  panel/.style={draw=black!50, fill=black!4, line width=0.45pt},
+  nodebox/.style={draw=black!75, fill=white, rounded corners=1.5pt, line width=0.5pt, align=center, inner sep=2pt},
+  accentbox/.style={draw=black!85, fill=black!10, rounded corners=1.5pt, line width=0.6pt, align=center, inner sep=2pt}
+]
+  % ==================== ITERATION 1 (LEFT) ====================
+  \node[font=\bfseries\footnotesize] at (3.6, 5.15) {(a) Iteration 1 Wireframe (June 2026)};
+  \draw[box, line width=0.7pt] (0, 0) rectangle (7.2, 4.85);
+  % Top Header
+  \draw[panel] (0, 4.35) rectangle (7.2, 4.85);
+  \node[anchor=west, font=\bfseries\scriptsize] at (0.15, 4.6) {PDF-to-Mindmap};
+  \draw[box] (5.35, 4.44) rectangle (7.05, 4.76);
+  \node at (6.2, 4.6) {Focus Mode};
+
+  % Left Sidebar (Upload + Doc List)
+  \draw[panel] (0, 0) rectangle (1.65, 4.35);
+  \node[font=\bfseries\tiny] at (0.82, 4.1) {Sidebar (320 px)};
+  \draw[box, dashed] (0.12, 3.05) rectangle (1.53, 3.9);
+  \node[align=center, font=\tiny] at (0.82, 3.47) {PDF Upload\\(Native Text)};
+  \draw[box] (0.12, 2.35) rectangle (1.53, 2.85);
+  \node[font=\tiny] at (0.82, 2.6) {Doc 1 (Active)};
+  \draw[box] (0.12, 1.75) rectangle (1.53, 2.25);
+  \node[font=\tiny] at (0.82, 2.0) {Doc 2};
+  \node[align=center, font=\tiny, text=black!65] at (0.82, 0.85) {Single-pass\\generic LLM\\prompt};
+
+  % Center Canvas (Dot grid + basic nodes)
+  \draw[box] (1.65, 0) rectangle (5.15, 4.35);
+  \foreach \x in {1.9, 2.3, ..., 4.9} {
+    \foreach \y in {0.3, 0.7, ..., 4.1} {
+      \fill[black!20] (\x, \y) circle (0.45pt);
+    }
+  }
+  \node[nodebox, font=\tiny] (r1) at (3.4, 3.65) {\textbf{Root Topic}};
+  \node[nodebox, font=\tiny] (c1) at (2.45, 2.35) {Branch A\\(plain text)};
+  \node[nodebox, font=\tiny] (c2) at (4.35, 2.35) {Branch B\\(plain text)};
+  \node[nodebox, font=\tiny] (c3) at (3.4, 1.1) {Sub-node\\(manual layout)};
+  \draw[black!60, ->, line width=0.45pt] (r1.south) -- (c1.north);
+  \draw[black!60, ->, line width=0.45pt] (r1.south) -- (c2.north);
+  \draw[black!60, ->, line width=0.45pt] (c1.south) -- (c3.north);
+
+  % Right Details Drawer
+  \draw[panel] (5.15, 0) rectangle (7.2, 4.35);
+  \node[font=\bfseries\tiny] at (6.17, 4.1) {Details Drawer};
+  \draw[box] (5.28, 3.05) rectangle (7.07, 3.85);
+  \node[align=left, font=\tiny] at (6.17, 3.45) {\textbf{Core Concept}\\Plain markdown};
+  \draw[box] (5.28, 2.1) rectangle (7.07, 2.9);
+  \node[align=left, font=\tiny] at (6.17, 2.5) {\textbf{Examples}\\Text only};
+  \draw[box] (5.28, 1.15) rectangle (7.07, 1.95);
+  \node[align=left, font=\tiny] at (6.17, 1.55) {\textbf{Connections}\\No math/quiz};
+  \node[align=center, font=\tiny, text=black!65] at (6.17, 0.55) {No KaTeX / plots\\No micro-quizzes};
+
+  % ==================== ITERATION 2 (RIGHT) ====================
+  \begin{scope}[xshift=8.0cm]
+  \node[font=\bfseries\footnotesize] at (3.6, 5.15) {(b) Iteration 2 Wireframe (October 2026)};
+  \draw[box, line width=0.7pt] (0, 0) rectangle (7.2, 4.85);
+  % Top Header
+  \draw[panel] (0, 4.35) rectangle (7.2, 4.85);
+  \node[anchor=west, font=\bfseries\scriptsize] at (0.12, 4.6) {PDF-to-Mindmap};
+  \draw[box] (2.45, 4.44) rectangle (4.0, 4.76);
+  \node[font=\tiny] at (3.22, 4.6) {STEM / Hum Mode};
+  \draw[box] (4.1, 4.44) rectangle (5.5, 4.76);
+  \node[font=\tiny] at (4.8, 4.6) {Focus / Expand};
+  \draw[accentbox] (5.6, 4.44) rectangle (7.08, 4.76);
+  \node[font=\tiny] at (6.34, 4.6) {/research Mode};
+
+  % Clean Canvas (No dot grid, Dagre Worker, auto-center)
+  \draw[box] (0, 0) rectangle (7.2, 4.35);
+  \node[accentbox, font=\tiny] (r2) at (1.55, 3.65) {\textbf{O-Level Root}\\(Dagre Worker)};
+  \node[nodebox, font=\tiny] (b1) at (1.1, 2.35) {Concept Node\\KaTeX + 2D/3D};
+  \node[nodebox, font=\tiny] (b2) at (1.1, 1.05) {Collapsed\\Branch (+)};
+  \draw[black!70, ->, line width=0.5pt] (r2.south) -- (b1.north);
+  \draw[black!70, ->, line width=0.5pt] (b1.south) -- (b2.north);
+  \node[align=center, font=\tiny, text=black!65] at (1.15, 0.35) {Clean slate canvas\\(no grid/handles)};
+
+  % Centered Blurred Expanded Node Modal
+  \draw[fill=black!8, draw=black!85, line width=0.8pt, rounded corners=2pt] (2.45, 0.35) rectangle (6.95, 4.05);
+  \draw[fill=white, draw=black!60, line width=0.45pt] (2.58, 3.52) rectangle (4.72, 3.92);
+  \node[font=\bfseries\tiny] at (3.65, 3.72) {Content Tab};
+  \draw[panel] (4.76, 3.52) rectangle (6.82, 3.92);
+  \node[font=\bfseries\tiny] at (5.79, 3.72) {Questions Tab (MCQ)};
+
+  % Modal Inner Content
+  \draw[box] (2.58, 2.35) rectangle (6.82, 3.42);
+  \node[align=left, font=\tiny] at (4.7, 2.88) {\textbf{Structured Breakdown} + Pure KaTeX\\Core Concept $\cdot$ Examples $\cdot$ Connections\\{\itshape [1-Click Simplify]} \quad {\itshape [Web Speech TTS]}};
+
+  % Embedded 2D/3D Plot + Micro-Quiz Box
+  \draw[box] (2.58, 1.2) rectangle (4.65, 2.25);
+  \node[font=\tiny\bfseries] at (3.61, 2.08) {Stage 2: 2D/3D Plot};
+  \draw[black!50, ->] (2.82, 1.38) -- (4.42, 1.38);
+  \draw[black!50, ->] (2.82, 1.38) -- (2.82, 1.92);
+  \draw[black!85, thick] plot[smooth] coordinates {(2.9,1.45) (3.3,1.72) (3.7,1.58) (4.25,1.88)};
+
+  \draw[box] (4.75, 1.2) rectangle (6.82, 2.25);
+  \node[align=center, font=\tiny] at (5.78, 1.72) {\textbf{Stage 3: Micro-Quiz}\\On-demand MCQ +\\mistake feedback};
+
+  \node[align=center, font=\tiny, text=black!75] at (4.7, 0.75) {3-Stage LLM Pipeline $\cdot$ PyMuPDF/OCR $\cdot$ Supabase};
+  \end{scope}
+\end{tikzpicture}
+\caption{Wireframe comparison of (a) Iteration 1 (June 2026) and (b) Iteration 2 (October 2026) of \texttt{pdf-to-mindmap}, showing the move from a cluttered canvas and static side drawer to a grid-free canvas and tabbed node modal with 2D/3D plots and micro-quizzes.}
+\label{fig:wireframes}
+\end{figure}
+
+\subsection{System Architecture and Generation Pipeline}
+The \texttt{pdf-to-mindmap} application (\texttt{https://pdf-to-mindmap.vercel.app}) runs as a React 18, TypeScript, and Vite single-page application using React Flow (\texttt{@xyflow/react}) for graph rendering, Tailwind CSS for a flat slate interface, KaTeX for math typesetting, and a dual-engine plotter (\texttt{function-plot} for 2D curves and HTML5 Canvas for 3D surfaces). The backend uses Python and FastAPI, with Supabase (PostgreSQL) storing user documents, research sessions, and interaction events.
+
+For live PDF uploads on the main app, documents pass through PyMuPDF (\texttt{fitz}) for digital text and parallel Tesseract OCR when pages are scanned. Extracted text is split into chunks and routed across a Groq Cloud Large Language Model (LLM) pool in three separate JSON-constrained stages: (i) \textit{Stage 1} builds the hierarchical mind-map tree with structured summaries (\textit{Core Concept}, \textit{Examples}, and \textit{Connections}); (ii) \textit{Stage 2} adds 2D/3D plot definitions and Wikimedia diagrams to relevant STEM and Geography nodes; and (iii) \textit{Stage 3} generates on-demand multiple-choice questions with mistake-driven feedback inside the node modal.
+
+\subsection{ADHD Scaffolding Features}
+Following ADHD interface guidelines on short chunked text, clear visual hierarchy, and high text contrast (McKnight 2010; Kenter et al. 2022; Tran et al. 2024), the interface provides four scaffolds:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt, topsep=3pt]
+    \item \textbf{Progressive Disclosure:} Only the root node and top-level branches appear at first, letting students expand sub-branches one at a time ($3\text{--}5$ items per view) to avoid blank-page paralysis.
+    \item \textbf{Focus Mode:} Dimming non-selected branches isolates the active causal chain or derivation and reduces visual clutter.
+    \item \textbf{One-Click Simplification \& Text-to-Speech (TTS):} Rewrites dense notes into short plain-English bullets and reads node text aloud via the browser Web Speech API (\texttt{window.speechSynthesis}).
+    \item \textbf{Inline Micro-Quizzes:} Places short retrieval checks with immediate explanations inside node modals to encourage active recall without leaving the page.
+\end{itemize}
+
+\subsection{Persona-Based Crossover Experimental Design}
+Using persona-based HCI evaluation (Pruitt and Grudin 2003) and reflecting the heterogeneity of ADHD executive profiles (Sj{\"o}wall et al. 2013), we recruit $N = [16]$ secondary and junior college students (aged 15--17) and assign each participant an ADHD persona card before testing. Participants follow behavioral rules for one of three profiles: \textbf{P1 (Wall-of-Text Paralyzed)}, \textbf{P2 (Impulsive Skimmer)}, or \textbf{P3 (Working-Memory Bottlenecked)}.
+
+We use a counterbalanced $2 \times 2$ within-subjects design crossing \textit{Study Modality} (Static PDF vs.\ \texttt{pdf-to-mindmap}) with \textit{Subject Domain} (STEM vs.\ Humanities). Four difficulty-matched GCE O-Level passages ($\approx 600\text{--}750$ words each) were prepared: \textbf{S1} (Physics: Electric Fields), \textbf{S2} (Mathematics: Complex Numbers), \textbf{H1} (Geography: Tectonic Plate Boundaries), and \textbf{H2} (Social Studies: Cold War Case Study). To remove live LLM latency and output variance during trials, all four passages and their pre-generated React Flow graphs are served from fixed local fixtures. Participants are split evenly across four Latin-square groups (\textbf{G1--G4}) so that each student completes one STEM and one Humanities topic in each modality in counterbalanced order (Table~\ref{tab:crossover}).
+
+\begin{table}[htbp]
+\centering
+\caption{Counterbalanced $2 \times 2$ Latin-square rotation schedule across participant groups G1--G4.}
+\label{tab:crossover}
+\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+\textbf{Group} & \textbf{Block 1} & \textbf{Block 2} & \textbf{Block 3} & \textbf{Block 4} \\
+\midrule
+G1 & S1 (Static PDF) & H1 (Static PDF) & S2 (Mind Map) & H2 (Mind Map) \\
+G2 & S2 (Static PDF) & H2 (Static PDF) & S1 (Mind Map) & H1 (Mind Map) \\
+G3 & S1 (Mind Map)   & H1 (Mind Map)   & S2 (Static PDF) & H2 (Static PDF) \\
+G4 & S2 (Mind Map)   & H2 (Mind Map)   & S1 (Static PDF) & H1 (Static PDF) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Experimental Procedure}
+All sessions run inside a standalone, resumable \texttt{/research} route in \texttt{pdf-to-mindmap} to prevent external tab-switching and standardize timing. Session state (\texttt{current\_step} 0--11) and append-only interaction events are saved to Supabase (\texttt{research\_sessions} and \texttt{research\_events}):
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt, topsep=3pt]
+    \item \textbf{Onboarding \& Baseline Pre-Test (5 min):} Participants sign in with an anonymized ID and PIN, confirm their assigned ADHD persona card (kept available via a collapsible header button), and answer an 8-item multiple-choice pre-test (2 questions per topic) to measure prior knowledge.
+    \item \textbf{Four Counterbalanced Study Blocks (20--28 min total):} Each block gives a 5-minute recommended study window (submission unlocks after 60 s). In the Static PDF condition, the passage appears in a read-only container matching the mind-map viewport with no interactive scaffolds. In the Mind Map condition, participants study the pre-cached graph using the ADHD scaffolds. Event listeners record \textit{Time-to-First-Action} ($\text{TTFA} = t_{\text{first\_action}} - t_{\text{block\_load}}$, in ms), feature usage (node expansions, Focus Mode toggles, simplifications, micro-quiz answers, and TTS playback), and foreground study time via the Page Visibility API (\texttt{tab\_hidden}/\texttt{tab\_visible}).
+    \item \textbf{Post-Block Workload \& Knowledge Check (2--3 min per block):} Immediately after each block, study materials are hidden. Participants rate cognitive load from their persona's perspective on three Raw NASA-TLX subscales (Mental Demand, Temporal Demand, and Frustration; 0--100), then complete a 5-question topic post-test with 3 auto-graded Factual Recall MCQs and 2 Structural Application short-answer questions marked against an O-Level rubric.
+    \item \textbf{Usability \& Persona-Fit Survey (2 min):} After Block 4, participants complete the 10-item System Usability Scale (SUS; Brooke 1996) for \texttt{pdf-to-mindmap} plus two persona-fit reflection items.
+\end{enumerate}
+
+\subsection{Quantitative Metrics and Statistical Analysis}
+A PostgreSQL view (\texttt{research\_export\_summary}) aggregates per-participant metrics for CSV export. To account for prior familiarity, learning gain per block is calculated using Hake's normalized learning gain ($g$) (Hake 1998):
+\begin{equation}
+g = \frac{\text{Post-test \%} - \text{Pre-test \%}}{100\% - \text{Pre-test \%}}
+\end{equation}
+To relate test accuracy to mental effort, post-test accuracy ($z_P$) and Raw NASA-TLX Mental Demand ($z_M$) are standardized across trials to compute Paas instructional efficiency ($E$) (Paas and Van Merriënboer 1993):
+\begin{equation}
+E = \frac{z_P - z_M}{\sqrt{2}}
+\end{equation}
+Unweighted Raw NASA-TLX ($\text{RTLX}$) workload scores (0--100) are averaged across the three subscales per block, and interface usability is scored on the standard 0--100 SUS scale, $\text{SUS} = 2.5 \times [\sum_{\text{odd}}(q_i - 1) + \sum_{\text{even}}(5 - q_i)]$. Two-tailed paired-samples $t$-tests ($\alpha = 0.05$) and paired Cohen's $d$ effect sizes are computed in Python (\texttt{scipy.stats}) comparing Static PDF against \texttt{pdf-to-mindmap} overall and across STEM and Humanities blocks.
+
+% ==============================================================================
+% 5. RESULTS (To be filled after data collection)
+% ==============================================================================
+\section{Results}
+\textit{[To be completed after data collection: Insert Table 2 with paired-samples $t$-test results ($M$, $\text{SD}$, $t$, $p$, Cohen's $d$) comparing Static PDF and \texttt{pdf-to-mindmap} for $g$, recall vs.\ application scores, $E$, $\text{TTFA}$, active study time, and $\text{RTLX}$.]}
+
+\textit{[To be completed after data collection: Insert Figure 2 comparing STEM and Humanities outcomes, SUS scores by persona (P1--P3), and feature-usage counts from \texttt{research\_events}.]}
+
+% ==============================================================================
+% 6. DISCUSSION (To be filled after data collection)
+% ==============================================================================
+\section{Discussion}
+\textit{[To be completed after data collection: Discuss RQ1 and RQ2 results against working memory theory and Cognitive Load Theory, compare STEM vs.\ Humanities trends, analyze scaffold usage, and note limitations of persona simulation and short-term testing.]}
+
+% ==============================================================================
+% 7. CONCLUSION (To be filled after data collection)
+% ==============================================================================
+\section{Conclusion}
+\textit{[To be completed after data collection: Summarize main findings on cognitive load, task initiation, and learning gain, and outline future work including longitudinal testing and clinical validation.]}
+
+% ==============================================================================
+% 8. ACKNOWLEDGEMENTS
+% ==============================================================================
+\section{Acknowledgements}
+The author thanks Assoc Prof Anandha Gopalan (Department of Computer Science, National University of Singapore) for his mentorship and feedback throughout SRP Project S26007. The author also thanks the Teacher Liaison at Anderson Serangoon Junior College, the NUS--MOE Science Research Programme secretariat, and all student participants who took part in the study.
+
+% ==============================================================================
+% 9. REFERENCES (Formatted per SRP Compulsory Scientific Paper Guidelines)
+% Full BibTeX metadata also maintained in paper/references.bib
+% ==============================================================================
+\section{References}
+\vspace{-1.8em}
+\begin{thebibliography}{19}
+\setlength{\itemsep}{2pt}
+
+\bibitem{apa2022} American Psychiatric Association. 2022. \textit{Diagnostic and Statistical Manual of Mental Disorders: DSM-5-TR} (5th ed., text rev.). American Psychiatric Association Publishing, Washington, DC.
+
+\bibitem{baddeley2000} Baddeley, A. 2000. The episodic buffer: a new component of working memory? \textit{Trends Cogn. Sci.} Vol 4, No. 11. p417--423.
+
+\bibitem{brooke1996} Brooke, J. 1996. SUS: A ``quick and dirty'' usability scale. In: \textit{Usability Evaluation in Industry}. Taylor \& Francis, London. p189--194.
+
+\bibitem{czamara2013} Czamara, D., C.M.T. Tiesler, G. Kohlb{\"o}ck, D. Berdel, B. Hoffmann, C.-P. Bauer, S. Koletzko, B. Schaaf, I. Lehmann, O. Herbarth, A. von Berg, B. M{\"u}ller-Myhsok, G. Schulte-K{\"o}rne, and J. Heinrich. 2013. Children with ADHD symptoms have a higher risk for reading, spelling and math difficulties in the GINIplus and LISAplus cohort studies. \textit{PLoS ONE.} Vol 8, No. 5. e63859.
+
+\bibitem{hake1998} Hake, R.R. 1998. Interactive-engagement versus traditional methods: A six-thousand-student survey of mechanics test data for introductory physics courses. \textit{Am. J. Phys.} Vol 66, No. 1. p64--74.
+
+\bibitem{kajka2021} Kajka, N., and A. Kulik. 2021. The influence of metacognitive strategies on the improvement of reaction inhibition processes in children with ADHD. \textit{Int. J. Environ. Res. Public Health.} Vol 18, No. 3. 878, p1--9.
+
+\bibitem{kenter2022} Kenter, R.M.F., A. Sch{\o}nning, and Y. Inal. 2022. Internet-delivered self-help for adults with ADHD (MyADHD): Usability study. \textit{JMIR Form. Res.} Vol 6, No. 10. e37137.
+
+\bibitem{kosmyna2025} Kosmyna, N., E. Hauptmann, Y.T. Yuan, J. Situ, X.-H. Liao, A.V. Beresnitzky, I. Braunstein, and P. Maes. 2025. Your brain on ChatGPT: Accumulation of cognitive debt when using an AI assistant for essay writing task. \textit{arXiv preprint} arXiv:2506.08872.
+
+\bibitem{loe2007} Loe, I.M., and H.M. Feldman. 2007. Academic and educational outcomes of children with ADHD. \textit{J. Pediatr. Psychol.} Vol 32, No. 6. p643--654.
+
+\bibitem{mcknight2010} McKnight, L. 2010. Designing for ADHD: In search of guidelines. \textit{Proc. IDC 2010 Workshop on Digital Technologies and Marginalized Youth.} Vol 30.
+
+\bibitem{miller2013} Miller, A.C., J.M. Keenan, R.S. Betjemann, E.G. Willcutt, B.F. Pennington, and R.K. Olson. 2013. Reading comprehension in children with ADHD: Cognitive underpinnings of the centrality deficit. \textit{J. Abnorm. Child Psychol.} Vol 41, No. 3. p473--483.
+
+\bibitem{nesbit2006} Nesbit, J.C., and O.O. Adesope. 2006. Learning with concept and knowledge maps: A meta-analysis. \textit{Rev. Educ. Res.} Vol 76, No. 3. p413--448.
+
+\bibitem{paas1993} Paas, F.G., and J.J. Van Merri{\"e}nboer. 1993. The efficiency of instructional conditions: An approach to combine mental effort and performance measures. \textit{Hum. Factors.} Vol 35, No. 4. p737--743.
+
+\bibitem{pruitt2003} Pruitt, J., and J. Grudin. 2003. Personas: practice and theory. \textit{Proc. 2003 Conf. Designing for User Experiences (DUX '03).} ACM, New York. p1--15.
+
+\bibitem{ronksleypavia2025} Ronksley-Pavia, M., L. Nguyen, E. Wheeley, J. Rose, M.M. Neumann, C. Bigum, and D.L. Neumann. 2025. A scoping literature review of generative artificial intelligence for supporting neurodivergent school students. \textit{Comput. Educ. Artif. Intell.} Vol 9. 100437.
+
+\bibitem{salari2023} Salari, N., H. Ghasemi, N. Abdoli, A. Rahmani, M.H. Shiri, A.H. Hashemian, H. Akbari, and M. Mohammadi. 2023. The global prevalence of ADHD in children and adolescents: A systematic review and meta-analysis. \textit{Ital. J. Pediatr.} Vol 49, No. 1. 48.
+
+\bibitem{shanahan2006} Shanahan, M.A., B.F. Pennington, B.E. Yerys, A. Scott, R. Boada, E.G. Willcutt, R.K. Olson, and J.C. DeFries. 2006. Processing speed deficits in attention deficit/hyperactivity disorder and reading disability. \textit{J. Abnorm. Child Psychol.} Vol 34, No. 5. p584--601.
+
+\bibitem{sjowall2013} Sj{\"o}wall, D., L. Roth, S. Lindqvist, and L.B. Thorell. 2013. Multiple deficits in ADHD: executive dysfunction, delay aversion, reaction time variability, and emotional deficits. \textit{J. Child Psychol. Psychiatry.} Vol 54, No. 6. p619--627.
+
+\bibitem{sweller2011} Sweller, J. 2011. Cognitive load theory. \textit{Psychol. Learn. Motiv.} Vol 55. p37--76.
+
+\bibitem{tran2024} Tran, T., H.-N. Lee, and J.H. Park. 2024. Discovering accessible data visualizations for people with ADHD. \textit{Proc. 2024 CHI Conf. Human Factors in Computing Systems (CHI '24).} ACM, New York. p1--19.
+
+\end{thebibliography}
+
+\end{document}

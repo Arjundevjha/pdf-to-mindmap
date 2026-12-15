@@ -2,31 +2,30 @@
 
 ## Executive Summary
 
-1. **Pure Math-Only KaTeX Rendering (No Text/Words in LaTeX)**:
-   - **Frontend (`MathRenderer.tsx`, `FunctionPlot.tsx`) & Backend (`backend/main.py`)**:
-     - Added `formatPureMathSegment` and `ALLOWED_MATH_WORDS` in [`frontend/src/components/MathRenderer.tsx`](file:///Users/abc/Desktop/pdf-to-mindmap/frontend/src/components/MathRenderer.tsx) to extract `\text{...}`, `\textrm{...}`, `\mathrm{...}`, `\textbf{...}`, `\textit{...}` out of `$ ... $` and `$$ ... $$` (converting unit exponents like `\text{ m/s}^2` $\to$ ` m/s²` outside `$ ... $`), unwrap bare text macros outside math, exclude text macros from `wrapBareLatexMacros`, and prevent parenthesized English prose/units (`(2 roots)`, `m/s`) from ever being wrapped in `$ ... $`.
-     - Updated `formatLegendLabelForMath` in [`frontend/src/components/FunctionPlot.tsx`](file:///Users/abc/Desktop/pdf-to-mindmap/frontend/src/components/FunctionPlot.tsx) (`LEGEND_MATH_WORDS`, `hasPlainWords`) so legend labels like `"Min (2, -5)"`, `"Saddle (0,0,0)"`, `"Δ > 0 (2 roots)"`, and `"v(4) = 12 m/s"` keep words/units in regular text and wrap only the mathematical coordinates/expressions in `$ ... $`.
-     - Updated `repair_math_syntax_backend` in [`backend/main.py`](file:///Users/abc/Desktop/pdf-to-mindmap/backend/main.py) (`_strip_text_from_inline_math`) and all LLM prompts to prohibit `\text{...}` and keep all words/units outside `$ ... $`.
+1. **Standalone `/research` Evaluation Mode (SRP Project S26007 — Persona A/B Crossover Study)**:
+   - **Supabase Migration ([`supabase/migrations/20260420000000_create_research_study_tables.sql`](file:///Users/abc/Desktop/Projects/pdf-to-mindmap/supabase/migrations/20260420000000_create_research_study_tables.sql))**:
+     - Created `research_sessions` (resumable `current_step` 0–11, `counterbalance_group` `G1`–`G4`, `assigned_persona` `P1`–`P3`, `pre_test_answers`, `block_results`, constrained `sus_responses` `1..5` array, auto-computed `sus_total_score` trigger, `persona_reflection`).
+     - Created `research_events` (append-only telemetry table) and `research_export_summary` (`WITH (security_invoker = true)`) with Hake's Normalized Learning Gain, mean RTLX, and paired PDF vs. Mind-Map averages.
+   - **Pre-Cached Fixtures & 2×2 Matrix ([`frontend/src/data/researchTopics.ts`](file:///Users/abc/Desktop/Projects/pdf-to-mindmap/frontend/src/data/researchTopics.ts))**:
+     - Deterministic local fixtures for `S1` (O-Level Physics), `S2` (O-Level Math), `H1` (O-Level Geography), and `H2` (O-Level History/Social Studies), `COUNTERBALANCE_MATRIX` (`G1`–`G4`), and `RESEARCH_PERSONAS` (`P1`–`P3`), with zero live LLM calls during trials.
+   - **12-Step Resumable `/research` State Machine ([`frontend/src/components/research/`](file:///Users/abc/Desktop/Projects/pdf-to-mindmap/frontend/src/components/research/))**:
+     - Persistent session header (Participant ID, Group, collapsible ADHD Persona Card, step progress), Step 0 login/resume with PIN verification, Step 1 persona briefing consent, Step 2 8-MCQ baseline pre-test, Steps 3/5/7/9 alternating Static PDF and React Flow Mind-Map study blocks (60s unlock, `ttfa_ms`, `visibilitychange` foreground timing, telemetry), Steps 4/6/8/10 Micro NASA-TLX + 3 recall MCQs + 2 application questions, Step 11 10-item SUS + 2 persona-fit items + admin-passcode-protected CSV export.
+   - **Routing & Main App Integration**:
+     - Added **"Research"** navigation button in [`frontend/src/App.tsx`](file:///Users/abc/Desktop/Projects/pdf-to-mindmap/frontend/src/App.tsx) (main header and auth view), client-side routing in [`frontend/src/AppRouter.tsx`](file:///Users/abc/Desktop/Projects/pdf-to-mindmap/frontend/src/AppRouter.tsx), and `/research` SPA fallback in [`backend/main.py`](file:///Users/abc/Desktop/Projects/pdf-to-mindmap/backend/main.py).
 
-2. **Decoupled 3-Stage LLM Prompts & API Calls**:
-   - **Stage 1 — Content Generation (`POST /api/generate-mindmap`, `get_system_prompt`)**: Generates *only* the hierarchical mindmap tree and text/math summaries (zero graph/image overhead during initial content generation).
-   - **Stage 2 — Post-Content Graphs & Images (`POST /api/generate-mindmap-graphs`, `get_mindmap_graphs_system_prompt`)**: Called immediately after Stage 1 completes via `handleMindmapGenerated` in [`frontend/src/App.tsx`](file:///Users/abc/Desktop/pdf-to-mindmap/frontend/src/App.tsx) as a **separate LLM prompt & API call** to attach 2D/3D `graphData` and Wikimedia visual diagrams to applicable nodes, then saves the enriched mindmap to the database.
-   - **Stage 3 — On-Demand Node Questions (`POST /api/generate-node-questions`, `get_node_questions_system_prompt`)**: Called **on demand** as a **separate LLM prompt & API call** only when the student clicks the "Generate Questions" button inside a node's modal.
-
-3. **On-Demand In-Node Multiple-Choice Questions & 2D/3D Graph Rendering**:
-   - Centered blurred expanded node modal with `Content` & `Questions` tabs ([`frontend/src/App.tsx`](file:///Users/abc/Desktop/pdf-to-mindmap/frontend/src/App.tsx)), mistake-driven feedback ([`frontend/src/components/NodeQuizTab.tsx`](file:///Users/abc/Desktop/pdf-to-mindmap/frontend/src/components/NodeQuizTab.tsx)), and dual-engine 2D (`function-plot`) & 3D (HTML5 Canvas surface/curve/vector) renderer ([`frontend/src/components/FunctionPlot.tsx`](file:///Users/abc/Desktop/pdf-to-mindmap/frontend/src/components/FunctionPlot.tsx)).
-
-## Active State of Codebase Files
-- [`frontend/src/components/MathRenderer.tsx`](file:///Users/abc/Desktop/pdf-to-mindmap/frontend/src/components/MathRenderer.tsx): Pure math-only KaTeX sanitizer (`formatPureMathSegment`, `prepareMathInput`, `wrapBareLatexMacros`, `balanceMathBraces`) + KaTeX/Markdown AST renderer.
-- [`frontend/src/components/FunctionPlot.tsx`](file:///Users/abc/Desktop/pdf-to-mindmap/frontend/src/components/FunctionPlot.tsx): Dual-engine 2D & 3D graph component with pure-math KaTeX legend labels (`formatLegendLabelForMath`).
-- [`frontend/src/components/NodeQuizTab.tsx`](file:///Users/abc/Desktop/pdf-to-mindmap/frontend/src/components/NodeQuizTab.tsx): Interactive MCQ quiz tab component with mistake-driven feedback and step-by-step KaTeX workings.
-- [`frontend/src/components/MindmapCanvas.tsx`](file:///Users/abc/Desktop/pdf-to-mindmap/frontend/src/components/MindmapCanvas.tsx): Renders `<FunctionPlot />` inside `FlatCustomNode` and centers viewport on selected nodes.
-- [`frontend/src/App.tsx`](file:///Users/abc/Desktop/pdf-to-mindmap/frontend/src/App.tsx): Centered expanded node modal with `Content` & `Questions` tabs, post-content `POST /api/generate-mindmap-graphs` call, and on-demand `POST /api/generate-node-questions` call.
-- [`backend/main.py`](file:///Users/abc/Desktop/pdf-to-mindmap/backend/main.py): FastAPI backend with 3 separate LLM prompts & endpoints (`POST /api/generate-mindmap`, `POST /api/generate-mindmap-graphs`, `POST /api/generate-node-questions`) and `repair_math_syntax_backend`.
-- [`backend/test_graph_generation.py`](file:///Users/abc/Desktop/pdf-to-mindmap/backend/test_graph_generation.py): Persistent unit test suite (`Ran 7 tests in 0.005s — OK`).
-- [`handoff.md`](file:///Users/abc/Desktop/pdf-to-mindmap/handoff.md): Session handoff record.
+2. **SRP Scientific Paper, Bibliography & Background Research ([`paper/`](file:///Users/abc/Desktop/Projects/pdf-to-mindmap/paper/))**:
+   - [`paper/srp_paper.tex`](file:///Users/abc/Desktop/Projects/pdf-to-mindmap/paper/srp_paper.tex): SRP-Enrichment-compliant LaTeX paper (A4, 2.5 cm margins, single-spaced 10pt Times New Roman, bottom-right page numbers, 135-word Abstract, Iteration 1 → Pilot Feedback → Iteration 2 with TikZ side-by-side wireframes, 19 SRP-formatted references, and placeholders for Results/Discussion/Conclusion).
+   - [`paper/references.bib`](file:///Users/abc/Desktop/Projects/pdf-to-mindmap/paper/references.bib): 25 verified BibTeX entries with DOIs/arXiv IDs.
+   - [`paper/background_research.md`](file:///Users/abc/Desktop/Projects/pdf-to-mindmap/paper/background_research.md): Categorized open-access Europe PMC and Drive literature guide for ADHD learning, app design, and Cognitive Load Theory.
 
 ## Verification & Benchmarks
-- **Backend Unit Tests**: `python3 -m unittest test_graph_generation.py` in `backend/` passed (`Ran 7 tests in 0.005s — OK`).
-- **Frontend Production Build**: `npm run build` in `frontend/` passed in 585ms with 0 errors.
-- **Knowledge Graph**: Updated via `graphify update .` (`358 nodes, 476 edges, 28 communities`).
+- **Frontend Unit Tests**: `cd frontend && node --test src/research/researchUtils.test.ts` — **9/9 passed**.
+- **Frontend Production Build**: `cd frontend && npm run build` (`tsc -b && vite build`) — **passed** with 0 TypeScript errors.
+- **ESLint**: `npx eslint src/AppRouter.tsx src/data/researchTopics.ts src/research/ src/components/research/` — **0 errors, 0 warnings**.
+- **Backend Unit Tests**: `cd backend && python3 -m unittest test_graph_generation.py` — **7/7 passed**.
+- **LaTeX Build**: `pdflatex` compiled `paper/srp_paper.tex` cleanly (5 pages, 0 errors, 135-word Abstract).
+
+## Immediate Next Steps
+1. Apply [`supabase/migrations/20260420000000_create_research_study_tables.sql`](file:///Users/abc/Desktop/Projects/pdf-to-mindmap/supabase/migrations/20260420000000_create_research_study_tables.sql) in the Supabase SQL Editor (or via `supabase db push`) and verify `SELECT * FROM public.research_export_summary;`.
+2. Replace the placeholder O-Level passages, graphs, and questions in [`frontend/src/data/researchTopics.ts`](file:///Users/abc/Desktop/Projects/pdf-to-mindmap/frontend/src/data/researchTopics.ts) with finalized study materials.
+3. Run participant trials, export CSV via Step 11 admin export, run paired $t$-tests/Cohen's $d$, and populate Results, Discussion, and Conclusion in [`paper/srp_paper.tex`](file:///Users/abc/Desktop/Projects/pdf-to-mindmap/paper/srp_paper.tex).
