@@ -3118,4 +3118,12 @@ async def generate_node_questions(payload: NodeQuestionGenerateRequest):
 # Mount frontend static distribution directory securely
 FRONTEND_DIST_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../frontend/dist"))
 if os.path.isdir(FRONTEND_DIST_DIR):
+    @app.get("/research")
+    @app.get("/research/{subpath:path}")
+    def serve_research_spa(subpath: str = ""):
+        index_html = os.path.join(FRONTEND_DIST_DIR, "index.html")
+        if os.path.isfile(index_html):
+            return FileResponse(index_html)
+        raise HTTPException(status_code=404, detail="Frontend build not found")
+
     app.mount("/", StaticFiles(directory=FRONTEND_DIST_DIR, html=True), name="frontend_static")

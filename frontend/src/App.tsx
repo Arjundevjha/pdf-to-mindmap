@@ -19,7 +19,8 @@ import {
   UnfoldVertical,
   FoldVertical,
   Sparkles,
-  HelpCircle
+  HelpCircle,
+  FlaskConical
 } from 'lucide-react';
 
 // Document storage model
@@ -36,7 +37,18 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL
       ? '/api'
       : 'http://localhost:8000/api');
 
-export default function App() {
+interface AppProps {
+  onNavigateResearch?: () => void;
+}
+
+export default function App({ onNavigateResearch }: AppProps = {}) {
+  const handleOpenResearch = () => {
+    if (onNavigateResearch) {
+      onNavigateResearch();
+    } else if (typeof window !== 'undefined') {
+      window.location.href = '/research';
+    }
+  };
   const toast = useToast();
   // Supabase Client state
   const [supabase, setSupabase] = useState<SupabaseClient | null>(null);
@@ -703,11 +715,25 @@ export default function App() {
       <div className="flex h-screen w-screen items-center justify-center bg-slate-50 font-sans select-none">
         <div className="w-[380px] bg-white border border-slate-200 p-6 flex flex-col">
           {/* Logo / Title */}
-          <div className="flex items-center gap-2 mb-6">
-            <BookOpen className="w-6 h-6 text-blue-500 stroke-[1.5]" />
-            <h1 className="text-sm font-bold text-slate-800 tracking-tight">
-              PDF-to-Mindmap
-            </h1>
+          <div className="flex items-center justify-between gap-2 mb-6">
+            <div className="flex items-center gap-2">
+              <BookOpen className="w-6 h-6 text-blue-500 stroke-[1.5]" />
+              <h1 className="text-sm font-bold text-slate-800 tracking-tight">
+                PDF-to-Mindmap
+              </h1>
+            </div>
+            <a
+              href="/research"
+              onClick={(e) => {
+                e.preventDefault();
+                handleOpenResearch();
+              }}
+              className="px-2.5 py-1 border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors"
+              title="Open SRP Research Evaluation Study"
+            >
+              <FlaskConical className="w-3.5 h-3.5 stroke-[1.75]" />
+              <span>Research</span>
+            </a>
           </div>
           
           <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">
@@ -1039,6 +1065,18 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-4">
+            <a
+              href="/research"
+              onClick={(e) => {
+                e.preventDefault();
+                handleOpenResearch();
+              }}
+              className="px-2.5 py-1.5 border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors rounded-none focus:outline-none flex items-center gap-1.5 text-xs cursor-pointer font-semibold"
+              title="Open SRP Persona A/B Research Study Mode"
+            >
+              <FlaskConical className="w-3.5 h-3.5 stroke-[1.75]" />
+              <span>Research</span>
+            </a>
             {activeDoc && (
               <span className="text-xs text-slate-500 font-medium max-w-[200px] truncate" title={activeDoc.name}>
                 Active: {activeDoc.name}

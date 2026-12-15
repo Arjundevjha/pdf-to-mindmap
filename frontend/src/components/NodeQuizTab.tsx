@@ -20,6 +20,7 @@ export interface NodeQuizTabProps {
   onSelectAnswer: (questionId: string, optionIndex: number) => void;
   onResetAnswers: () => void;
   onGenerateQuestions: () => void;
+  allowRegenerate?: boolean;
 }
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
@@ -431,6 +432,7 @@ export const NodeQuizTab: React.FC<NodeQuizTabProps> = ({
   onSelectAnswer,
   onResetAnswers,
   onGenerateQuestions,
+  allowRegenerate = true,
 }) => {
   if (isGenerating) {
     return (
@@ -509,13 +511,16 @@ export const NodeQuizTab: React.FC<NodeQuizTabProps> = ({
               Retry Quiz
             </button>
           )}
-          <button
-            onClick={onGenerateQuestions}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold text-blue-600 bg-blue-50 border border-blue-200 hover:bg-blue-100 cursor-pointer"
-          >
-            <Sparkles className="w-3 h-3" />
-            Regenerate Questions
-          </button>
+          {allowRegenerate && (
+            <button
+              type="button"
+              onClick={onGenerateQuestions}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold text-blue-600 bg-blue-50 border border-blue-200 hover:bg-blue-100 cursor-pointer"
+            >
+              <Sparkles className="w-3 h-3" />
+              Regenerate Questions
+            </button>
+          )}
         </div>
       </div>
 
