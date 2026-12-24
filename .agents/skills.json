@@ -1,0 +1,24 @@
+{
+  "entries": [
+    {
+      "path": "~/dotfiles/skills/library",
+      "include_only": [
+        "python-pro",
+        "python-testing-best-practices",
+        "fastapi-expert",
+        "react-expert",
+        "typescript-pro",
+        "vercel-react-best-practices",
+        "supabase",
+        "supabase-postgres-best-practices",
+        "vercel-cli",
+        "deployments-cicd",
+        "env-vars",
+        "paper_processing",
+        "deslop-ui-principles",
+        "frontend-design",
+        "api-designer"
+      ]
+    }
+  ]
+}
