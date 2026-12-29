@@ -9,17 +9,18 @@ import {
   CheckCircle2,
   AlertCircle,
   LogOut,
-  Lock,
   Cloud,
   CloudOff,
+  UserPlus,
+  LogIn,
+  BookOpen,
 } from 'lucide-react';
 import {
   ALL_PRETEST_QUESTIONS,
   COUNTERBALANCE_MATRIX,
+  GROUP_LABELS,
   RESEARCH_PERSONAS,
   RESEARCH_TOPICS,
-  type CounterbalanceGroup,
-  type PersonaId,
   type TopicId,
 } from '../../data/researchTopics';
 import type {
@@ -33,15 +34,15 @@ import {
   clearLastActiveParticipantId,
   getLastActiveParticipantId,
   loadLocalSessionCache,
-  loginOrResumeResearchSession,
-  lookupExistingParticipant,
+  refreshResearchSession,
+  signInResearchParticipant,
+  signUpResearchParticipant,
   updateResearchSession,
-  type ExistingParticipantPreview,
 } from '../../research/researchApi';
 import {
+  TOTAL_RESEARCH_STEPS,
   buildPreTestPayload,
   getStepMetadata,
-  normalizeParticipantId,
 } from '../../research/researchUtils';
 import { useToast } from '../Toast';
 import { StudyBlockView } from './StudyBlockView';
@@ -59,24 +60,30 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
     const lastId = getLastActiveParticipantId();
     if (!lastId) return null;
     const cached = loadLocalSessionCache(lastId);
-    return cached && cached.current_step > 0 ? cached : null;
+    // Guard against stale v1 sessions with incompatible group/persona keys
+    if (
+      cached &&
+      cached.current_step > 0 &&
+      cached.counterbalance_group in COUNTERBALANCE_MATRIX &&
+      cached.assigned_persona in RESEARCH_PERSONAS
+    ) {
+      return cached;
+    }
+    return null;
   });
   const [syncedToCloud, setSyncedToCloud] = useState<boolean | null>(null);
   const [showPersonaDrawer, setShowPersonaDrawer] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
 
-  // Step 0 Login Form State
-  const [participantInput, setParticipantInput] = useState('');
-  const [accessPin, setAccessPin] = useState('');
-  const [selectedGroup, setSelectedGroup] = useState<CounterbalanceGroup>('G1');
-  const [selectedPersona, setSelectedPersona] = useState<PersonaId>('P1');
-  const [existingPreview, setExistingPreview] = useState<ExistingParticipantPreview>({
-    exists: false,
-  });
+  // Step 0 Self-Service Auth Form State
+  const [authMode, setAuthMode] = useState<'signup' | 'signin'>('signup');
+  const [usernameInput, setUsernameInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
   const [loginError, setLoginError] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-  // Step 1 Persona Briefing Confirmation
+  // Step 1 Persona & Instructions Briefing Confirmation
   const [personaAcknowledged, setPersonaAcknowledged] = useState(false);
 
   // Step 2 Baseline Pre-Test Answers
@@ -85,28 +92,30 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
   );
   const [preTestError, setPreTestError] = useState('');
 
-  // Debounced lookup when typing Participant ID on Step 0 to auto-lock group/persona
+  // Re-sync cached session with Supabase on mount so cross-device progress is never overwritten
   useEffect(() => {
-    if (session) return;
-    const normalized = normalizeParticipantId(participantInput);
-    if (!normalized) return;
-
+    if (!session || session.local_only || !session.session_token) return;
     let cancelled = false;
-    const timer = window.setTimeout(async () => {
-      const preview = await lookupExistingParticipant(normalized);
+    refreshResearchSession(session).then((res) => {
       if (cancelled) return;
-      setExistingPreview(preview);
-      if (preview.exists) {
-        if (preview.counterbalance_group) setSelectedGroup(preview.counterbalance_group);
-        if (preview.assigned_persona) setSelectedPersona(preview.assigned_persona);
+      if (res.expired) {
+        clearLastActiveParticipantId();
+        setSession(null);
+        toast.info('Signed in on another device — please sign in again to continue.');
+        return;
       }
-    }, 350);
-
+      if (res.syncedToCloud) {
+        setSession(res.session);
+        setPreTestAnswers(res.session.pre_test_answers?.answers ?? {});
+        setSyncedToCloud(true);
+      }
+    });
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
     };
-  }, [participantInput, session]);
+    // Run once on initial mount for cached session hydration
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const persistUpdate = useCallback(
     async (patch: Partial<ResearchSessionRecord>) => {
@@ -126,42 +135,41 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
     [session, toast]
   );
 
-  // Step 0 submit
-  const handleLoginSubmit = async (e: React.FormEvent) => {
+  // Step 0 submit (Sign Up or Sign In)
+  const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
-    const normalizedId = normalizeParticipantId(participantInput);
-    if (!normalizedId) {
-      setLoginError('Participant ID is required (e.g., P01).');
-      return;
-    }
-    if (accessPin.trim() && !/^\d{4}$/.test(accessPin.trim())) {
-      setLoginError('Access PIN must be exactly 4 digits (e.g., 1234).');
+
+    if (authMode === 'signup' && passwordInput !== confirmPasswordInput) {
+      setLoginError('Passwords do not match.');
       return;
     }
 
     setIsLoggingIn(true);
     try {
-      const res = await loginOrResumeResearchSession({
-        participantId: normalizedId,
-        accessCode: accessPin.trim(),
-        counterbalanceGroup: selectedGroup,
-        assignedPersona: selectedPersona,
-      });
+      const res =
+        authMode === 'signup'
+          ? await signUpResearchParticipant(usernameInput, passwordInput)
+          : await signInResearchParticipant(usernameInput, passwordInput);
+
       setSession(res.session);
       setPreTestAnswers(res.session.pre_test_answers?.answers ?? {});
       setSyncedToCloud(res.syncedToCloud);
       setPersonaAcknowledged(false);
-      setExistingPreview({ exists: false });
+      setPasswordInput('');
+      setConfirmPasswordInput('');
+
       if (res.resumed) {
         toast.info(
-          `Resumed session for ${res.session.participant_id} at Step ${res.session.current_step} of 11.`
+          `Welcome back (${res.session.participant_id}) — resumed at Step ${res.session.current_step} of ${TOTAL_RESEARCH_STEPS}.`
         );
       } else {
-        toast.success(`Started new session for ${res.session.participant_id}.`);
+        toast.success(
+          `Account created! Assigned ID ${res.session.participant_id} (${res.session.counterbalance_group} • ${res.session.assigned_persona}).`
+        );
       }
     } catch (err) {
-      setLoginError(err instanceof Error ? err.message : 'Unable to start session.');
+      setLoginError(err instanceof Error ? err.message : 'Unable to continue.');
     } finally {
       setIsLoggingIn(false);
     }
@@ -171,9 +179,9 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
     clearLastActiveParticipantId();
     setSession(null);
     setShowPersonaDrawer(false);
-    setParticipantInput('');
-    setAccessPin('');
-    setExistingPreview({ exists: false });
+    setUsernameInput('');
+    setPasswordInput('');
+    setConfirmPasswordInput('');
     setLoginError('');
   };
 
@@ -204,9 +212,9 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
     });
   };
 
-  // Steps 3, 5, 7, 9 -> Steps 4, 6, 8, 10
+  // Steps 3, 5 -> Steps 4, 6
   const handleFinishStudyBlock = async (
-    blockNumber: 1 | 2 | 3 | 4,
+    blockNumber: 1 | 2,
     timing: BlockResultRecord
   ) => {
     if (!session) return;
@@ -224,9 +232,9 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
     });
   };
 
-  // Steps 4, 6, 8, 10 -> Steps 5, 7, 9, 11
+  // Steps 4, 6 -> Steps 5, 7
   const handleSubmitPostBlock = async (
-    blockNumber: 1 | 2 | 3 | 4,
+    blockNumber: 1 | 2,
     topicId: TopicId,
     modality: 'pdf' | 'mindmap',
     assessment: {
@@ -254,25 +262,25 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
         ...session.block_results,
         [blockKey]: mergedBlock,
       },
-      current_step: Math.min(11, session.current_step + 1),
+      current_step: Math.min(TOTAL_RESEARCH_STEPS, session.current_step + 1),
     });
   };
 
-  // Step 11 -> Completed
+  // Step 7 -> Completed
   const handleSubmitSus = async (payload: {
-    sus_responses: number[];
-    sus_total_score: number;
+    sus_responses: number[] | null;
+    sus_total_score: number | null;
     persona_reflection: PersonaReflectionPayload;
     completed_at: string;
   }) => {
     await persistUpdate({
       ...payload,
-      current_step: 11,
+      current_step: TOTAL_RESEARCH_STEPS,
     });
     toast.success('Study completed and saved successfully!');
   };
 
-  // STEP 0: Research Login & Resume Screen
+  // STEP 0: Self-Service Sign Up / Sign In Screen
   if (!session || session.current_step === 0) {
     return (
       <div className="min-h-screen w-full bg-slate-50 font-sans flex flex-col">
@@ -298,27 +306,51 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
           <div className="w-full max-w-md bg-white border border-slate-200 p-6 sm:p-8 space-y-5">
             <div>
               <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">
-                Step 0 of 11 • Session Login / Resume
+                Step 0 of {TOTAL_RESEARCH_STEPS} • Participant Account
               </span>
               <h1 className="text-lg font-bold text-slate-900 mt-2">
-                ADHD Persona A/B Crossover Study
+                O-Level Study Tool Evaluation
               </h1>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                Enter your assigned Participant ID and 4-digit PIN. If you previously started a session, your exact step and saved answers will be restored automatically.
+                {authMode === 'signup'
+                  ? 'Create a username and password to start. You will be automatically assigned your study group, persona, and instructions — and you can sign back in anytime to continue.'
+                  : 'Sign back in with your username and password to resume right where you left off, even on a different device.'}
               </p>
             </div>
 
-            {existingPreview.exists && (
-              <div className="p-3 bg-blue-50 border border-blue-200 text-blue-800 text-xs flex items-start gap-2">
-                <Lock className="w-4 h-4 shrink-0 mt-0.5 text-blue-600" />
-                <div>
-                  <span className="font-bold">Existing session found</span> (currently at Step{' '}
-                  {existingPreview.current_step} of 11). Group{' '}
-                  <strong>{existingPreview.counterbalance_group}</strong> and Persona{' '}
-                  <strong>{existingPreview.assigned_persona}</strong> are locked to preserve study integrity.
-                </div>
-              </div>
-            )}
+            {/* Mode Switcher Tabs */}
+            <div className="grid grid-cols-2 border border-slate-200 bg-slate-50 p-1 gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('signup');
+                  setLoginError('');
+                }}
+                className={`py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                  authMode === 'signup'
+                    ? 'bg-white text-slate-900 border border-slate-200 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                Sign Up (New)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('signin');
+                  setLoginError('');
+                }}
+                className={`py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                  authMode === 'signin'
+                    ? 'bg-white text-slate-900 border border-slate-200 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                Sign In (Resume)
+              </button>
+            </div>
 
             {loginError && (
               <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-start gap-2">
@@ -327,92 +359,73 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
               </div>
             )}
 
-            <form onSubmit={handleLoginSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="participant-id"
-                    className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5"
-                  >
-                    Participant ID *
-                  </label>
-                  <input
-                    id="participant-id"
-                    type="text"
-                    required
-                    value={participantInput}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setParticipantInput(val);
-                      setExistingPreview({ exists: false });
-                    }}
-                    placeholder="e.g., P01"
-                    className="w-full text-xs bg-slate-50 border border-slate-200 text-slate-800 px-3 py-2 font-semibold uppercase focus:outline-none focus:border-blue-500"
-                    disabled={isLoggingIn}
-                  />
-                </div>
+            <form onSubmit={handleAuthSubmit} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="research-username"
+                  className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5"
+                >
+                  Username *
+                </label>
+                <input
+                  id="research-username"
+                  type="text"
+                  required
+                  autoComplete="username"
+                  value={usernameInput}
+                  onChange={(e) => setUsernameInput(e.target.value)}
+                  placeholder="e.g., alex_tan"
+                  className="w-full text-xs bg-slate-50 border border-slate-200 text-slate-800 px-3 py-2 font-medium focus:outline-none focus:border-blue-500"
+                  disabled={isLoggingIn}
+                />
+                {authMode === 'signup' && (
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    3–32 characters (letters, numbers, _, ., -). Kept private — exports use an anonymized ID.
+                  </p>
+                )}
+              </div>
 
+              <div>
+                <label
+                  htmlFor="research-password"
+                  className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5"
+                >
+                  Password *
+                </label>
+                <input
+                  id="research-password"
+                  type="password"
+                  required
+                  autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  placeholder="At least 4 characters"
+                  className="w-full text-xs bg-slate-50 border border-slate-200 text-slate-800 px-3 py-2 font-medium focus:outline-none focus:border-blue-500"
+                  disabled={isLoggingIn}
+                />
+              </div>
+
+              {authMode === 'signup' && (
                 <div>
                   <label
-                    htmlFor="access-pin"
+                    htmlFor="research-confirm-password"
                     className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5"
                   >
-                    4-Digit Access PIN
+                    Confirm Password *
                   </label>
                   <input
-                    id="access-pin"
+                    id="research-confirm-password"
                     type="password"
-                    inputMode="numeric"
-                    maxLength={4}
-                    value={accessPin}
-                    onChange={(e) => setAccessPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                    placeholder="e.g., 1234"
-                    className="w-full text-xs bg-slate-50 border border-slate-200 text-slate-800 px-3 py-2 font-mono font-semibold focus:outline-none focus:border-blue-500"
+                    required
+                    autoComplete="new-password"
+                    value={confirmPasswordInput}
+                    onChange={(e) => setConfirmPasswordInput(e.target.value)}
+                    placeholder="Re-enter password"
+                    className="w-full text-xs bg-slate-50 border border-slate-200 text-slate-800 px-3 py-2 font-medium focus:outline-none focus:border-blue-500"
                     disabled={isLoggingIn}
                   />
                 </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="counterbalance-group"
-                  className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5"
-                >
-                  Counterbalance Group {existingPreview.exists && '(Locked)'}
-                </label>
-                <select
-                  id="counterbalance-group"
-                  value={selectedGroup}
-                  onChange={(e) => setSelectedGroup(e.target.value as CounterbalanceGroup)}
-                  disabled={isLoggingIn || existingPreview.exists}
-                  className="w-full text-xs bg-slate-50 border border-slate-200 text-slate-800 px-3 py-2 font-medium focus:outline-none focus:border-blue-500 disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  <option value="G1">G1 — S1(PDF) → H1(PDF) → S2(MindMap) → H2(MindMap)</option>
-                  <option value="G2">G2 — S2(PDF) → H2(PDF) → S1(MindMap) → H1(MindMap)</option>
-                  <option value="G3">G3 — S1(MindMap) → H1(MindMap) → S2(PDF) → H2(PDF)</option>
-                  <option value="G4">G4 — S2(MindMap) → H2(MindMap) → S1(PDF) → H1(PDF)</option>
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="assigned-persona"
-                  className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5"
-                >
-                  Assigned ADHD Persona {existingPreview.exists && '(Locked)'}
-                </label>
-                <select
-                  id="assigned-persona"
-                  value={selectedPersona}
-                  onChange={(e) => setSelectedPersona(e.target.value as PersonaId)}
-                  disabled={isLoggingIn || existingPreview.exists}
-                  className="w-full text-xs bg-slate-50 border border-slate-200 text-slate-800 px-3 py-2 font-medium focus:outline-none focus:border-blue-500 disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  <option value="P1">P1: Wall-of-Text Paralyzed</option>
-                  <option value="P2">P2: Impulsive Skimmer</option>
-                  <option value="P3">P3: Working-Memory Bottlenecked</option>
-                </select>
-              </div>
+              )}
 
               <button
                 type="submit"
@@ -421,10 +434,12 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
               >
                 <span>
                   {isLoggingIn
-                    ? 'Loading Session...'
-                    : existingPreview.exists
-                      ? 'Resume Study Session'
-                      : 'Start Study Session'}
+                    ? authMode === 'signup'
+                      ? 'Assigning Group & Persona...'
+                      : 'Signing In...'
+                    : authMode === 'signup'
+                      ? 'Sign Up & Get My Assignment'
+                      : 'Sign In & Resume Study'}
                 </span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -435,14 +450,16 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
     );
   }
 
-  // Active Session State (Steps 1..11)
+  // Active Session State (Steps 1..7)
   const stepMeta = getStepMetadata(session.current_step, session.counterbalance_group);
   const persona = RESEARCH_PERSONAS[session.assigned_persona];
-  const progressPct = Math.round((session.current_step / 11) * 100);
+  const groupInfo = GROUP_LABELS[session.counterbalance_group];
+  const groupSchedule = COUNTERBALANCE_MATRIX[session.counterbalance_group];
+  const progressPct = Math.round((session.current_step / TOTAL_RESEARCH_STEPS) * 100);
 
   const activeBlockSchedule =
     stepMeta.blockNumber !== undefined
-      ? COUNTERBALANCE_MATRIX[session.counterbalance_group][stepMeta.blockNumber - 1]
+      ? groupSchedule[stepMeta.blockNumber - 1]
       : null;
   const activeBlockTopic = activeBlockSchedule
     ? RESEARCH_TOPICS[activeBlockSchedule.topicId]
@@ -469,7 +486,7 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
             </span>
 
             <span className="px-2 py-1 bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold shrink-0">
-              Group {session.counterbalance_group}
+              {session.counterbalance_group}
             </span>
 
             <button
@@ -482,7 +499,7 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
               }`}
             >
               <Brain className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">View My ADHD Persona Card</span>
+              <span className="hidden sm:inline">View My Persona Card</span>
               <span className="sm:hidden">{session.assigned_persona}</span>
               {showPersonaDrawer ? (
                 <ChevronUp className="w-3.5 h-3.5" />
@@ -496,11 +513,11 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
           <div className="flex items-center gap-3 shrink-0">
             <div className="text-right hidden md:block">
               <div className="text-xs font-bold text-slate-800">
-                Step {session.current_step} of 11: {stepMeta.label}
+                Step {session.current_step} of {TOTAL_RESEARCH_STEPS}: {stepMeta.label}
               </div>
             </div>
             <div className="text-xs font-bold text-slate-800 md:hidden">
-              {session.current_step}/11
+              {session.current_step}/{TOTAL_RESEARCH_STEPS}
             </div>
 
             {syncedToCloud !== null && (
@@ -524,7 +541,7 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
               type="button"
               onClick={handleLogoutParticipant}
               className="p-1.5 border border-slate-200 text-slate-500 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 cursor-pointer"
-              title="Switch participant / exit session"
+              title="Sign out (progress is saved)"
             >
               <LogOut className="w-3.5 h-3.5" />
             </button>
@@ -539,7 +556,7 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
           />
         </div>
 
-        {/* Collapsible ADHD Persona Reference Card */}
+        {/* Collapsible Persona Reference Card */}
         {showPersonaDrawer && (
           <div className="bg-blue-50/70 border-t border-blue-200 px-4 py-4">
             <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
@@ -556,7 +573,7 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
               </div>
               <div>
                 <div className="text-[10px] font-bold uppercase tracking-wider text-blue-700 mb-1">
-                  Behavioral Rules to Maintain
+                  Guidelines to Maintain
                 </div>
                 <ul className="list-disc pl-4 space-y-1 text-slate-700 leading-relaxed">
                   {persona.behavioralRules.map((rule, idx) => (
@@ -571,13 +588,13 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
 
       {/* Main Step Content */}
       <main className="flex-1 w-full">
-        {/* STEP 1: Persona Briefing Card */}
+        {/* STEP 1: Auto-Assigned Group, Persona & Study Instructions */}
         {stepMeta.phase === 'briefing' && (
           <div className="w-full max-w-3xl mx-auto px-4 py-8 space-y-6">
             <div className="bg-white border border-slate-200 p-6 sm:p-8 space-y-6">
               <div>
                 <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">
-                  Step 1 of 11 • Persona Briefing
+                  Step 1 of {TOTAL_RESEARCH_STEPS} • Your Assignment &amp; Instructions
                 </span>
                 <h1 className="text-xl font-bold text-slate-900 mt-2">
                   {persona.fullLabel}
@@ -585,9 +602,57 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
                 <p className="text-xs text-slate-500 mt-1 italic">{persona.tagline}</p>
               </div>
 
+              {/* Auto-Assigned Group & 2-Block Schedule */}
+              <div className="p-4 bg-slate-50 border border-slate-200 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-blue-600" />
+                    <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                      Assigned Study Track: {groupInfo.title}
+                    </h2>
+                  </div>
+                  <span className="text-[11px] font-mono font-bold text-slate-600 bg-white border border-slate-200 px-2 py-0.5">
+                    ID: {session.participant_id}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {groupSchedule.map((item) => {
+                    const topic = RESEARCH_TOPICS[item.topicId];
+                    return (
+                      <div
+                        key={item.blockNumber}
+                        className="p-3 bg-white border border-slate-200 text-xs space-y-1"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Block {item.blockNumber} of 2
+                          </span>
+                          <span
+                            className={`px-1.5 py-0.5 text-[10px] font-bold uppercase border ${
+                              item.modality === 'mindmap'
+                                ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                : 'bg-slate-100 text-slate-700 border-slate-200'
+                            }`}
+                          >
+                            {item.modality === 'mindmap' ? 'Interactive Mind Map' : 'Static PDF'}
+                          </span>
+                        </div>
+                        <div className="font-bold text-slate-800">{topic.subjectLabel}</div>
+                        <div className="text-[11px] text-slate-500">{topic.title}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  Progress saves automatically after every step. You may close this page and sign back in later with your username and password to continue.
+                </p>
+              </div>
+
               <div className="p-4 bg-slate-50 border border-slate-200 space-y-2">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Cognitive Profile
+                  Your Persona Profile
                 </h2>
                 <p className="text-xs text-slate-700 leading-relaxed">
                   {persona.cognitiveProfile}
@@ -597,7 +662,9 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-4 bg-amber-50/60 border border-amber-200 space-y-2">
                   <h2 className="text-xs font-bold uppercase tracking-wider text-amber-800">
-                    Key Friction Triggers
+                    {session.assigned_persona === 'ADHD'
+                      ? 'Key Friction Triggers'
+                      : 'What to Notice'}
                   </h2>
                   <ul className="list-disc pl-4 space-y-1.5 text-xs text-slate-700 leading-relaxed">
                     {persona.triggers.map((t, i) => (
@@ -608,7 +675,7 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
 
                 <div className="p-4 bg-blue-50/60 border border-blue-200 space-y-2">
                   <h2 className="text-xs font-bold uppercase tracking-wider text-blue-800">
-                    Concrete Behavioral Rules
+                    Study Guidelines
                   </h2>
                   <ul className="list-disc pl-4 space-y-1.5 text-xs text-slate-700 leading-relaxed">
                     {persona.behavioralRules.map((r, i) => (
@@ -627,7 +694,7 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
                     className="mt-0.5 accent-blue-600 w-4 h-4"
                   />
                   <span className="text-xs font-semibold text-slate-800 leading-relaxed">
-                    I understand my persona constraints ({persona.fullLabel}) and will adopt these behavioral rules throughout all 4 study blocks and workload ratings.
+                    I understand my assigned group ({session.counterbalance_group}) and persona ({persona.fullLabel}) and am ready to complete both study blocks and their short assessments.
                   </span>
                 </label>
 
@@ -651,7 +718,7 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
           </div>
         )}
 
-        {/* STEP 2: Baseline Pre-Test (8 MCQs across S1, S2, H1, H2) */}
+        {/* STEP 2: Baseline Pre-Test (4 MCQs across S1 Physics & H2 Social Studies) */}
         {stepMeta.phase === 'pretest' && (
           <form
             onSubmit={handleSubmitPreTest}
@@ -660,13 +727,13 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
             <div className="bg-white border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-slate-800 text-white">
-                  Step 2 of 11 • Baseline Pre-Test
+                  Step 2 of {TOTAL_RESEARCH_STEPS} • Baseline Pre-Test
                 </span>
                 <h2 className="text-base font-bold text-slate-900 mt-2">
-                  Prior Knowledge Check (8 Questions)
+                  Prior Knowledge Check ({ALL_PRETEST_QUESTIONS.length} Questions)
                 </h2>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Answer 2 quick baseline questions per topic (Physics, Math, Geography, Social Studies) before seeing any study material. Guessing is fine if unsure.
+                  Answer 2 quick baseline questions per topic (Physics and Social Studies) before seeing any study material. Guessing is fine if unsure.
                 </p>
               </div>
               <div className="px-3 py-1.5 bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700">
@@ -748,7 +815,7 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
           </form>
         )}
 
-        {/* STEPS 3, 5, 7, 9: Study Blocks 1 to 4 */}
+        {/* STEPS 3, 5: Study Blocks 1 and 2 */}
         {stepMeta.phase === 'study' &&
           stepMeta.blockNumber &&
           activeBlockSchedule &&
@@ -766,7 +833,7 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
             />
           )}
 
-        {/* STEPS 4, 6, 8, 10: Post-Block Cognitive Load + Knowledge Test */}
+        {/* STEPS 4, 6: Post-Block Cognitive Load + Knowledge Test */}
         {stepMeta.phase === 'postblock' &&
           stepMeta.blockNumber &&
           activeBlockSchedule &&
@@ -789,7 +856,7 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
             />
           )}
 
-        {/* STEP 11: Final SUS & Completion */}
+        {/* STEP 7: Final SUS / Reflection & Completion */}
         {stepMeta.phase === 'sus' && (
           <SusCompletionView
             session={session}

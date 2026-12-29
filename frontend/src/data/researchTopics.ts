@@ -1,13 +1,13 @@
 import type { MindmapNode } from '../components/MindmapCanvas';
 
-export type TopicId = 'S1' | 'S2' | 'H1' | 'H2';
+export type TopicId = 'S1' | 'H2';
 export type TopicDomain = 'STEM' | 'Humanities';
 export type Modality = 'pdf' | 'mindmap';
-export type CounterbalanceGroup = 'G1' | 'G2' | 'G3' | 'G4';
-export type PersonaId = 'P1' | 'P2' | 'P3';
+export type CounterbalanceGroup = 'G1' | 'G2A' | 'G2B';
+export type PersonaId = 'CONTROL' | 'ADHD';
 
 export interface BlockScheduleItem {
-  blockNumber: 1 | 2 | 3 | 4;
+  blockNumber: 1 | 2;
   topicId: TopicId;
   modality: Modality;
 }
@@ -75,84 +75,69 @@ export interface ResearchTopic {
 
 export const COUNTERBALANCE_MATRIX: Record<CounterbalanceGroup, BlockScheduleItem[]> = {
   G1: [
+    { blockNumber: 1, topicId: 'H2', modality: 'pdf' },
+    { blockNumber: 2, topicId: 'S1', modality: 'pdf' },
+  ],
+  G2A: [
+    { blockNumber: 1, topicId: 'H2', modality: 'pdf' },
+    { blockNumber: 2, topicId: 'S1', modality: 'mindmap' },
+  ],
+  G2B: [
     { blockNumber: 1, topicId: 'S1', modality: 'pdf' },
-    { blockNumber: 2, topicId: 'H1', modality: 'pdf' },
-    { blockNumber: 3, topicId: 'S2', modality: 'mindmap' },
-    { blockNumber: 4, topicId: 'H2', modality: 'mindmap' },
-  ],
-  G2: [
-    { blockNumber: 1, topicId: 'S2', modality: 'pdf' },
-    { blockNumber: 2, topicId: 'H2', modality: 'pdf' },
-    { blockNumber: 3, topicId: 'S1', modality: 'mindmap' },
-    { blockNumber: 4, topicId: 'H1', modality: 'mindmap' },
-  ],
-  G3: [
-    { blockNumber: 1, topicId: 'S1', modality: 'mindmap' },
-    { blockNumber: 2, topicId: 'H1', modality: 'mindmap' },
-    { blockNumber: 3, topicId: 'S2', modality: 'pdf' },
-    { blockNumber: 4, topicId: 'H2', modality: 'pdf' },
-  ],
-  G4: [
-    { blockNumber: 1, topicId: 'S2', modality: 'mindmap' },
     { blockNumber: 2, topicId: 'H2', modality: 'mindmap' },
-    { blockNumber: 3, topicId: 'S1', modality: 'pdf' },
-    { blockNumber: 4, topicId: 'H1', modality: 'pdf' },
   ],
 };
 
+export const GROUP_LABELS: Record<CounterbalanceGroup, { title: string; subtitle: string }> = {
+  G1: {
+    title: 'Group 1 — Control (Static PDF)',
+    subtitle: 'Block 1: Social Studies (Static PDF) → Block 2: Physics (Static PDF)',
+  },
+  G2A: {
+    title: 'Group 2A — Crossover',
+    subtitle: 'Block 1: Social Studies (Static PDF) → Block 2: Physics (Interactive Mind Map)',
+  },
+  G2B: {
+    title: 'Group 2B — Crossover',
+    subtitle: 'Block 1: Physics (Static PDF) → Block 2: Social Studies (Interactive Mind Map)',
+  },
+};
+
 export const RESEARCH_PERSONAS: Record<PersonaId, ResearchPersonaProfile> = {
-  P1: {
-    id: 'P1',
-    shortName: 'Wall-of-Text Paralyzed',
-    fullLabel: 'P1: Wall-of-Text Paralyzed',
-    tagline: 'Experiences high initiation friction when confronted with dense, unstructured paragraphs.',
+  CONTROL: {
+    id: 'CONTROL',
+    shortName: 'Standard Student (Control)',
+    fullLabel: 'Control: Standard O-Level Student',
+    tagline: 'Study naturally using your own normal reading and revision habits.',
     cognitiveProfile:
-      'You represent an O-Level learner with ADHD who freezes when seeing long blocks of prose. Dense pages trigger immediate overwhelm, causing slow reading initiation, frequent re-reading of the first two lines, and frustration when key ideas are not visually separated.',
+      'You are in the baseline control persona. Read and revise each passage naturally as yourself — no special roleplay constraints are required. Focus on understanding key definitions, formulas, and cause-effect links accurately.',
     triggers: [
-      'Unbroken paragraphs longer than 4 lines without visual breaks',
-      'Having to locate a single formula or cause hidden inside dense prose',
-      'Seeing too many sub-topics open on screen simultaneously',
+      'No artificial roleplay triggers — simply notice what naturally feels clear or mentally demanding',
+      'Pay attention to how quickly you can locate key facts and link concepts together',
+      'Use whichever study tools are available in the active block at your own comfortable pace',
     ],
     behavioralRules: [
-      'When viewing dense static text, pause briefly and notice the friction of finding where to start; read sequentially rather than jumping ahead effortlessly.',
-      'When using the Mind Map, prefer expanding one branch at a time (Progressive Disclosure) and use 1-Click Simplify or Focus Mode whenever text feels heavy.',
-      'Rate Mental Demand, Temporal Demand, and Frustration strictly from this persona’s perspective after each block.',
+      'Study each passage normally at your own pace, aiming to answer both factual recall and application questions accurately.',
+      'If your block uses the Mind Map, feel free to explore nodes, Focus Mode, Simplify, TTS, or Micro-Quizzes whenever helpful.',
+      'After each block, rate Mental Demand, Temporal Demand, and Frustration honestly based on your actual experience.',
     ],
   },
-  P2: {
-    id: 'P2',
-    shortName: 'Impulsive Skimmer',
-    fullLabel: 'P2: Impulsive Skimmer',
-    tagline: 'Scans rapidly for headlines and bold cues, often missing nuance buried mid-paragraph.',
+  ADHD: {
+    id: 'ADHD',
+    shortName: 'Unified ADHD Learner',
+    fullLabel: 'ADHD Persona: Executive-Function Constrained Learner',
+    tagline: 'Experiences wall-of-text initiation friction, impulsive skimming, and working-memory overload.',
     cognitiveProfile:
-      'You represent an O-Level learner with ADHD who jumps rapidly across a page looking for instant anchors. You tend to skim past qualifying conditions (e.g., "constant temperature", "excluding air resistance", or secondary historical causes) unless prompted by interactive checks.',
+      'You represent an O-Level learner with ADHD who faces three linked challenges during revision: dense prose triggers task paralysis when starting, attention tends to skim past qualifying details unless anchored interactively, and working memory saturates quickly when holding multi-step equations or causal chains together.',
     triggers: [
-      'Long linear explanations without immediate feedback or checkpoints',
-      'Subtle exceptions or boundary conditions buried in the middle of paragraphs',
-      'Passive reading with no interactive way to verify comprehension',
+      'Dense, unbroken paragraphs longer than 4 lines without visual chunking or clear entry points',
+      'Qualifying conditions, formulas, or exceptions buried mid-paragraph without interactive checks',
+      'Holding 3+ linked concepts or causal steps in memory while scrolling across static pages',
     ],
     behavioralRules: [
-      'During study blocks, move at a brisk pace looking for key terms, formulas, and cause-effect links rather than word-by-word memorization.',
-      'When using the Mind Map, actively test yourself with the in-node Micro-Quiz and use TTS or branch expansion to verify details you might otherwise skip.',
-      'Rate workload and frustration honestly based on how easy or hard it was to stay accurate without missing key details.',
-    ],
-  },
-  P3: {
-    id: 'P3',
-    shortName: 'Working-Memory Bottlenecked',
-    fullLabel: 'P3: Working-Memory Bottlenecked',
-    tagline: 'Struggles to hold multiple linked steps, variables, or causal chains in mind at once.',
-    cognitiveProfile:
-      'You represent an O-Level learner with ADHD whose working memory saturates quickly when linking multiple variables (e.g., equations + graphs) or multi-stage causal chains (e.g., tectonic/historical sequences). You rely on spatial structure and chunking to keep relationships clear.',
-    triggers: [
-      'Multi-step derivations or causal chains spread across separate paragraphs',
-      'Holding 3+ definitions or conditions in memory while scrolling back and forth',
-      'Visual clutter competing with the specific concept currently being studied',
-    ],
-    behavioralRules: [
-      'Focus on how each concept connects to its parent idea and sibling factors rather than memorizing isolated sentences.',
-      'When using the Mind Map, use Focus Mode to reduce clutter, keep only the active branch expanded, and use 1-Click Simplify to reduce working-memory load.',
-      'After each block, rate workload based on how taxing it was to hold the topic’s relationships together mentally.',
+      'When viewing dense static text, notice the friction of finding where to start and the effort of holding multiple linked details in mind without visual separation.',
+      'When using the Mind Map, use Progressive Disclosure (one branch at a time), Focus Mode to reduce clutter, 1-Click Simplify for heavy text, and Micro-Quizzes/TTS to lock in details.',
+      'After each block, rate Mental Demand, Temporal Demand, and Frustration strictly from this ADHD learner’s perspective.',
     ],
   },
 };
@@ -371,358 +356,6 @@ export const RESEARCH_TOPICS: Record<TopicId, ResearchTopic> = {
     },
   },
 
-  S2: {
-    id: 'S2',
-    title: 'Quadratic Functions: Discriminant & Turning Points',
-    subjectLabel: 'O-Level Mathematics (S2)',
-    domain: 'STEM',
-    estimatedReadMinutes: 5,
-    pdfContent: {
-      documentTitle: 'O-Level Additional Mathematics — Quadratic Functions',
-      subtitle: 'Completing the Square, Turning Points, and the Discriminant',
-      sourceTag: 'Static Reference Handout • Topic S2 (STEM)',
-      sections: [
-        {
-          heading: '1. Standard Form vs. Completed Square Form',
-          paragraphs: [
-            'A quadratic function has the general form y = ax² + bx + c where a ≠ 0. The sign of the leading coefficient a determines the orientation of the parabola: if a > 0, the curve opens upwards (U-shaped) and has a minimum turning point; if a < 0, the curve opens downwards (inverted U) and has a maximum turning point.',
-            'By completing the square, any quadratic can be rewritten as y = a(x - h)² + k. Because (x - h)² ≥ 0 for all real x, the turning point (vertex) lies directly at (h, k), and the vertical line of symmetry is x = h.',
-          ],
-          keyFormulaOrQuote: 'y = a(x - h)² + k   →   Vertex: (h, k),  Axis of Symmetry: x = h',
-        },
-        {
-          heading: '2. Nature of Roots via the Discriminant',
-          paragraphs: [
-            'The discriminant of ax² + bx + c = 0 is defined as Δ = b² - 4ac. It determines how many times the parabola intersects the x-axis (i.e., the number of real roots) without needing to solve the equation fully.',
-            'When Δ > 0, there are two distinct real roots (the curve cuts the x-axis twice). When Δ = 0, there is exactly one repeated real root (the x-axis is tangent to the curve at its vertex). When Δ < 0, there are no real roots, meaning the curve lies entirely above the x-axis (if a > 0) or entirely below the x-axis (if a < 0).',
-          ],
-          callout:
-            'Always-Positive Condition: A quadratic ax² + bx + c is always positive for all real x if and only if BOTH a > 0 AND b² - 4ac < 0.',
-        },
-        {
-          heading: '3. Connecting Vertex Form and Root Conditions',
-          paragraphs: [
-            'Both algebraic tools describe the same parabola. For example, y = (x - 2)² + 3 has a = 1 > 0 and minimum point (2, 3). Since its lowest y-value is +3, it never touches the x-axis, which agrees with computing its discriminant Δ = (-4)² - 4(1)(7) = -12 < 0.',
-          ],
-        },
-      ],
-    },
-    mindMapGraph: {
-      id: 'root',
-      label: 'Quadratic Functions',
-      summary:
-        'A quadratic $y = ax^2 + bx + c$ ($a \\neq 0$) forms a parabola. Use **completed square form** to read its turning point and **discriminant** $\\Delta = b^2 - 4ac$ to count real roots.',
-      simplifiedSummary:
-        '- **$a > 0$**: U-shape (minimum). **$a < 0$**: ∩-shape (maximum).\n- **Vertex form**: $y = a(x-h)^2 + k$ → turning point $(h, k)$.\n- **Discriminant**: $\\Delta = b^2 - 4ac$ counts x-intercepts.',
-      children: [
-        {
-          id: 's2-vertex',
-          label: 'Completing the Square',
-          summary:
-            'Rewrite $y = ax^2 + bx + c$ as $y = a(x - h)^2 + k$.\n- **Turning point (vertex)**: $(h, k)$.\n- **Line of symmetry**: $x = h$.\n- If $a > 0$, $k$ is the minimum value; if $a < 0$, $k$ is the maximum value.',
-          simplifiedSummary:
-            '- Put into $a(x - h)^2 + k$.\n- Flip sign inside bracket to get $h$; keep $k$ as is.\n- Vertex = $(h, k)$, symmetry line $x = h$.',
-          graphData: {
-            title: 'Vertex at (2, -1): y = (x - 2)² - 1',
-            xLabel: 'x',
-            yLabel: 'y',
-            xDomain: [-1, 5],
-            yDomain: [-2, 6],
-            functions: [{ fn: '(x - 2)^2 - 1', label: 'y = (x - 2)² - 1', color: '#2563eb' }],
-          },
-          questions: [
-            {
-              id: 's2-mq-vertex',
-              question: 'What are the coordinates of the turning point of y = 2(x + 3)² - 5?',
-              options: ['(3, -5)', '(-3, -5)', '(-3, 5)', '(2, -5)'],
-              correctIndex: 1,
-              workings: 'Rewrite (x + 3) as (x - (-3)), so h = -3 and k = -5.',
-              optionExplanations: [
-                'Watch the sign! (x + 3) = (x - (-3)), so h is -3, not +3.',
-                'Correct! The vertex is at (-3, -5) and it is a minimum since a = 2 > 0.',
-                'The constant k keeps its original sign (-5).',
-                'The coefficient 2 controls width/orientation, not the x-coordinate of the vertex.',
-              ],
-            },
-          ],
-          children: [],
-        },
-        {
-          id: 's2-discriminant',
-          label: 'Discriminant (Δ = b² − 4ac)',
-          summary:
-            'The discriminant $\\Delta = b^2 - 4ac$ determines the number of real roots:\n- $\\Delta > 0$: **2 distinct real roots** (cuts x-axis twice).\n- $\\Delta = 0$: **1 repeated real root** (x-axis is tangent).\n- $\\Delta < 0$: **0 real roots** (never meets x-axis).',
-          simplifiedSummary:
-            '- $\\Delta > 0$ → 2 real roots.\n- $\\Delta = 0$ → 1 repeated root (tangent).\n- $\\Delta < 0$ → no real roots.',
-          children: [],
-        },
-        {
-          id: 's2-always-pos',
-          label: 'Always Positive / Negative',
-          summary:
-            'For $ax^2 + bx + c$ to be **always positive** for all real $x$, TWO conditions must hold simultaneously:\n1. $a > 0$ (opens upwards)\n2. $b^2 - 4ac < 0$ (no x-intercepts).',
-          simplifiedSummary:
-            '- Always $> 0$: needs **$a > 0$** AND **$\\Delta < 0$**.\n- Always $< 0$: needs **$a < 0$** AND **$\\Delta < 0$**.',
-          children: [],
-        },
-      ],
-    },
-    preTestQuestions: [
-      {
-        id: 's2-pre-1',
-        topicId: 'S2',
-        prompt: 'If the discriminant b² - 4ac equals zero, how many times does the parabola touch the x-axis?',
-        options: ['Zero times', 'Exactly once (tangent)', 'Twice', 'Infinitely many times'],
-        correctIndex: 1,
-      },
-      {
-        id: 's2-pre-2',
-        topicId: 'S2',
-        prompt: 'What is the minimum value of the function y = (x - 4)² + 7?',
-        options: ['4', '-4', '7', '11'],
-        correctIndex: 2,
-      },
-    ],
-    postTestQuestions: {
-      recallMcqs: [
-        {
-          id: 's2-post-r1',
-          topicId: 'S2',
-          prompt: 'For y = -3(x - 1)² + 8, what is the nature and coordinate of the turning point?',
-          options: [
-            'Minimum at (1, 8)',
-            'Maximum at (1, 8)',
-            'Maximum at (-1, 8)',
-            'Minimum at (-1, -8)',
-          ],
-          correctIndex: 1,
-        },
-        {
-          id: 's2-post-r2',
-          topicId: 'S2',
-          prompt: 'Compute the discriminant of 2x² - 4x + 5 = 0 and state the nature of its roots.',
-          options: [
-            'Δ = 24; two distinct real roots',
-            'Δ = 0; one repeated real root',
-            'Δ = -24; no real roots',
-            'Δ = -56; no real roots',
-          ],
-          correctIndex: 2,
-          explanation: 'Δ = (-4)² - 4(2)(5) = 16 - 40 = -24 < 0, so there are no real roots.',
-        },
-        {
-          id: 's2-post-r3',
-          topicId: 'S2',
-          prompt: 'Which pair of conditions guarantees that ax² + bx + c > 0 for all real values of x?',
-          options: [
-            'a > 0 and b² - 4ac > 0',
-            'a < 0 and b² - 4ac < 0',
-            'a > 0 and b² - 4ac < 0',
-            'a > 0 and b² - 4ac = 0',
-          ],
-          correctIndex: 2,
-        },
-      ],
-      applicationQuestions: [
-        {
-          id: 's2-post-a1',
-          topicId: 'S2',
-          prompt:
-            'A student claims that since the discriminant of -x² + 2x - 5 is negative, the quadratic must be always positive for all real x. Identify the error in the student’s reasoning and explain what the graph actually looks like.',
-          rubricHint: '2 marks: point out leading coefficient a = -1 < 0 so the parabola opens downwards and lies entirely below the x-axis.',
-          sampleKeyPoints: [
-            'A negative discriminant only shows the curve does not intersect the x-axis.',
-            'Because a = -1 < 0, the parabola opens downwards and is always negative (entirely below the x-axis), not positive.',
-          ],
-        },
-        {
-          id: 's2-post-a2',
-          topicId: 'S2',
-          prompt:
-            'Explain how the completed square form y = (x - 3)² + 2 immediately confirms that x² - 6x + 11 = 0 has no real roots without computing b² - 4ac.',
-          rubricHint: '2 marks: state (x - 3)² ≥ 0, so minimum y is 2 > 0, hence y can never equal 0.',
-          sampleKeyPoints: [
-            'Since (x - 3)² ≥ 0 for all real x, the minimum value of y is 2 (at x = 3).',
-            'Because y is always at least 2, it never reaches 0, meaning there are no real roots.',
-          ],
-        },
-      ],
-    },
-  },
-
-  H1: {
-    id: 'H1',
-    title: 'Plate Tectonics: Convergent Boundaries & Fold Mountains',
-    subjectLabel: 'O-Level Geography (H1)',
-    domain: 'Humanities',
-    estimatedReadMinutes: 5,
-    pdfContent: {
-      documentTitle: 'O-Level Geography — Living with Tectonic Hazards',
-      subtitle: 'Convection Currents, Subduction Zones, and Convergent Landforms',
-      sourceTag: 'Static Reference Handout • Topic H1 (Humanities)',
-      sections: [
-        {
-          heading: '1. Drivers of Plate Movement',
-          paragraphs: [
-            'The Earth’s lithosphere is broken into rigid tectonic plates floating atop the semi-molten asthenosphere. Two primary forces drive plate motion: convection currents within the mantle, where hotter, less dense magma rises, spreads laterally, cools, and sinks; and slab-pull force, where a dense, older oceanic plate sinks into the mantle at a subduction zone and drags the trailing plate behind it.',
-          ],
-        },
-        {
-          heading: '2. Oceanic-Continental Convergence (Subduction)',
-          paragraphs: [
-            'When a denser oceanic plate collides with a less dense continental plate, the oceanic plate is forced downward beneath the continental plate in a process called subduction. This creates a deep oceanic trench along the boundary, such as the Peru-Chile Trench.',
-            'As the subducting oceanic plate descends into the hot mantle, high heat and pressure release water and cause partial melting of the overlying mantle rock, generating rising magma that erupts through fractures in the continental crust to form stratovolcanoes (e.g., the Andes). Meanwhile, intense compression buckles the continental edge into fold mountains, and friction along the sinking slab triggers powerful earthquakes.',
-          ],
-          callout:
-            'Key Distinction: Continental-continental convergence does NOT produce active volcanoes because both plates are too buoyant to subduct deeply into the mantle.',
-        },
-        {
-          heading: '3. Continental-Continental Convergence',
-          paragraphs: [
-            'When two continental plates collide (such as the Indian Plate and Eurasian Plate), neither plate is dense enough to subduct fully. Instead, the immense compressional force crumples and uplifts thick layers of crustal rock to build towering fold mountain ranges like the Himalayas. While severe earthquakes are common due to rock fracturing, volcanic activity is absent because little magma is generated.',
-          ],
-        },
-      ],
-    },
-    mindMapGraph: {
-      id: 'root',
-      label: 'Convergent Plate Boundaries',
-      summary:
-        'At **convergent boundaries**, tectonic plates move toward each other due to mantle convection and slab-pull. Landforms depend on whether the colliding plates are **oceanic** (dense) or **continental** (buoyant).',
-      simplifiedSummary:
-        '- Plates collide due to **convection currents** + **slab-pull**.\n- **Oceanic + Continental** → subduction, trench, volcanoes, fold mountains.\n- **Continental + Continental** → fold mountains + earthquakes, NO volcanoes.',
-      children: [
-        {
-          id: 'h1-drivers',
-          label: 'Drivers of Plate Motion',
-          summary:
-            '1. **Mantle Convection Currents**: Heated magma rises, spreads beneath crust, cools, and sinks.\n2. **Slab-Pull Force**: Dense oceanic plate sinks into the mantle at trenches, pulling the rest of the plate behind it.',
-          simplifiedSummary:
-            '- **Convection**: hot magma rises, cools, sinks.\n- **Slab-pull**: heavy sinking oceanic slab drags the plate.',
-          children: [],
-        },
-        {
-          id: 'h1-oceanic-cont',
-          label: 'Oceanic–Continental Collision',
-          summary:
-            'Denser oceanic plate **subducts** beneath lighter continental plate:\n- **Oceanic Trench** forms at bending zone (e.g., Peru-Chile Trench).\n- **Volcanoes** form as melting slab generates rising magma (e.g., Andes).\n- **Fold Mountains & Earthquakes** from compression and friction.',
-          simplifiedSummary:
-            '- Heavy oceanic plate sinks (**subduction**).\n- Creates: **trench + volcanoes + fold mountains + earthquakes**.',
-          questions: [
-            {
-              id: 'h1-mq-subduct',
-              question: 'Why does the oceanic plate subduct beneath the continental plate at a convergent boundary?',
-              options: [
-                'The oceanic plate is thicker and hotter.',
-                'The oceanic plate is denser than the continental plate.',
-                'The continental plate moves faster downwards.',
-                'Earthquakes push only the oceanic crust downward.',
-              ],
-              correctIndex: 1,
-              workings: 'Oceanic crust (basaltic) is denser than continental crust (granitic), so gravity pulls it beneath the continental plate.',
-              optionExplanations: [
-                'Oceanic crust is actually thinner, not thicker, than continental crust.',
-                'Correct! Higher density causes the oceanic plate to subduct beneath the more buoyant continental plate.',
-                'Density difference, not horizontal speed, determines which plate subducts.',
-                'Earthquakes are a consequence of friction during subduction, not its cause.',
-              ],
-            },
-          ],
-          children: [],
-        },
-        {
-          id: 'h1-cont-cont',
-          label: 'Continental–Continental Collision',
-          summary:
-            'Both plates are too buoyant to subduct (e.g., Indian + Eurasian Plates → **Himalayas**):\n- Intense compression uplifts massive **fold mountains**.\n- Frequent severe **earthquakes** from crustal faulting.\n- **No active volcanoes** because minimal subduction means little magma generation.',
-          simplifiedSummary:
-            '- Neither plate sinks → crust buckles upward (**Himalayas**).\n- Result: **fold mountains + earthquakes**, **NO volcanoes**.',
-          children: [],
-        },
-      ],
-    },
-    preTestQuestions: [
-      {
-        id: 'h1-pre-1',
-        topicId: 'H1',
-        prompt: 'Which landform is formed when a dense oceanic plate bends and sinks beneath a continental plate?',
-        options: ['Mid-ocean ridge', 'Oceanic trench', 'Rift valley', 'Oxbow lake'],
-        correctIndex: 1,
-      },
-      {
-        id: 'h1-pre-2',
-        topicId: 'H1',
-        prompt: 'Why are active volcanoes generally absent in the Himalayas?',
-        options: [
-          'The Himalayas are too cold for magma to exist.',
-          'Both colliding continental plates are too buoyant to subduct deeply.',
-          'The boundary is a divergent boundary.',
-          'Slab-pull force removes all magma from the region.',
-        ],
-        correctIndex: 1,
-      },
-    ],
-    postTestQuestions: {
-      recallMcqs: [
-        {
-          id: 'h1-post-r1',
-          topicId: 'H1',
-          prompt: 'Which force involves a dense sinking oceanic plate dragging the trailing lithosphere behind it?',
-          options: ['Coriolis force', 'Slab-pull force', 'Tidal drag', 'Isostatic rebound'],
-          correctIndex: 1,
-        },
-        {
-          id: 'h1-post-r2',
-          topicId: 'H1',
-          prompt: 'Which set of landforms/hazards is typical of an oceanic-continental convergent boundary?',
-          options: [
-            'Rift valley and shield volcanoes only',
-            'Oceanic trench, stratovolcanoes, fold mountains, and earthquakes',
-            'Mid-ocean ridge and transform faults',
-            'Fold mountains with zero seismic activity',
-          ],
-          correctIndex: 1,
-        },
-        {
-          id: 'h1-post-r3',
-          topicId: 'H1',
-          prompt: 'The Himalayas were formed by the collision of which two plates?',
-          options: [
-            'Nazca and South American Plates',
-            'Pacific and North American Plates',
-            'Indian and Eurasian Plates',
-            'African and South American Plates',
-          ],
-          correctIndex: 2,
-        },
-      ],
-      applicationQuestions: [
-        {
-          id: 'h1-post-a1',
-          topicId: 'H1',
-          prompt:
-            'Compare the tectonic hazards experienced near the Andes (Peru-Chile) versus the Himalayas. Explain clearly why one region experiences active volcanic eruptions while the other does not.',
-          rubricHint: '2 marks: contrast oceanic-continental subduction generating magma vs. continental-continental buoyancy lacking subduction.',
-          sampleKeyPoints: [
-            'Both regions experience earthquakes and fold mountains from plate convergence.',
-            'The Andes involve oceanic-continental subduction, which melts mantle rock to form magma and volcanoes; the Himalayas involve two buoyant continental plates that resist subduction, preventing magma generation.',
-          ],
-        },
-        {
-          id: 'h1-post-a2',
-          topicId: 'H1',
-          prompt:
-            'Explain the causal chain linking a subducting oceanic plate to a volcanic eruption on an adjacent continent.',
-          rubricHint: '2 marks: subduction -> heat/pressure & water release -> partial melting -> buoyant magma rises through crustal fractures.',
-          sampleKeyPoints: [
-            'The denser oceanic plate subducts into the hot mantle, releasing water and causing partial melting of overlying mantle rock.',
-            'The resulting magma is less dense than surrounding rock, rises through cracks in the continental crust, and erupts as a volcano.',
-          ],
-        },
-      ],
-    },
-  },
-
   H2: {
     id: 'H2',
     title: 'Governance in Singapore: Principles & Policy Trade-offs',
@@ -904,7 +537,5 @@ export const RESEARCH_TOPICS: Record<TopicId, ResearchTopic> = {
 
 export const ALL_PRETEST_QUESTIONS: ResearchMcqQuestion[] = [
   ...RESEARCH_TOPICS.S1.preTestQuestions,
-  ...RESEARCH_TOPICS.S2.preTestQuestions,
-  ...RESEARCH_TOPICS.H1.preTestQuestions,
   ...RESEARCH_TOPICS.H2.preTestQuestions,
 ];

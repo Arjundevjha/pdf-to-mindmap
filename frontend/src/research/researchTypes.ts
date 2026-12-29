@@ -46,6 +46,9 @@ export interface PersonaReflectionPayload {
 
 export interface ResearchSessionRecord {
   participant_id: string;
+  username?: string | null;
+  session_token?: string | null;
+  local_only?: boolean;
   access_code: string | null;
   counterbalance_group: CounterbalanceGroup;
   assigned_persona: PersonaId;
