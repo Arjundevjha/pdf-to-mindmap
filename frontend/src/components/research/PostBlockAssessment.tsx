@@ -5,7 +5,7 @@ import type { MicroTlxRatings, PostTestAnswersPayload } from '../../research/res
 import { gradeMcqSet } from '../../research/researchUtils';
 
 interface PostBlockAssessmentProps {
-  blockNumber: 1 | 2 | 3 | 4;
+  blockNumber: 1 | 2;
   topic: ResearchTopic;
   modality: Modality;
   persona: ResearchPersonaProfile;

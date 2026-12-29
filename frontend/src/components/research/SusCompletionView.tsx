@@ -3,20 +3,25 @@ import { CheckCircle2, Download, Lock, Sparkles, ArrowLeft } from 'lucide-react'
 import {
   SUS_ITEMS,
   RESEARCH_PERSONAS,
+  GROUP_LABELS,
 } from '../../data/researchTopics';
 import type {
   PersonaReflectionPayload,
   ResearchSessionRecord,
 } from '../../research/researchTypes';
-import { computeSusScore } from '../../research/researchUtils';
+import {
+  TOTAL_RESEARCH_STEPS,
+  computeSusScore,
+  groupUsesMindmap,
+} from '../../research/researchUtils';
 import { exportAllResearchDataCsv } from '../../research/researchApi';
 
 interface SusCompletionViewProps {
   session: ResearchSessionRecord;
   isSubmitting: boolean;
   onSubmitSus: (payload: {
-    sus_responses: number[];
-    sus_total_score: number;
+    sus_responses: number[] | null;
+    sus_total_score: number | null;
     persona_reflection: PersonaReflectionPayload;
     completed_at: string;
   }) => void;
@@ -57,35 +62,56 @@ export function SusCompletionView({
   const [isExporting, setIsExporting] = useState(false);
 
   const persona = RESEARCH_PERSONAS[session.assigned_persona];
+  const usesMindmap = groupUsesMindmap(session.counterbalance_group);
+  const groupInfo = GROUP_LABELS[session.counterbalance_group];
   const isCompleted = Boolean(session.completed_at);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setValidationError('');
 
-    if (susValues.some((v) => v === null)) {
-      setValidationError('Please rate all 10 System Usability Scale (SUS) statements.');
+    if (usesMindmap) {
+      if (susValues.some((v) => v === null)) {
+        setValidationError('Please rate all 10 System Usability Scale (SUS) statements.');
+        return;
+      }
+
+      if (personaFitRating === null || !modalityPreference) {
+        setValidationError('Please complete both Persona-Fit Reflection items before submitting.');
+        return;
+      }
+
+      const concreteResponses = susValues as number[];
+      const score = computeSusScore(concreteResponses);
+      if (score === null) {
+        setValidationError('Invalid SUS response values detected.');
+        return;
+      }
+
+      onSubmitSus({
+        sus_responses: concreteResponses,
+        sus_total_score: score,
+        persona_reflection: {
+          persona_fit_rating: personaFitRating,
+          modality_preference: modalityPreference,
+          open_feedback: openFeedback.trim(),
+        },
+        completed_at: new Date().toISOString(),
+      });
       return;
     }
 
-    if (personaFitRating === null || !modalityPreference) {
-      setValidationError('Please complete both Persona-Fit Reflection items before submitting.');
-      return;
-    }
-
-    const concreteResponses = susValues as number[];
-    const score = computeSusScore(concreteResponses);
-    if (score === null) {
-      setValidationError('Invalid SUS response values detected.');
+    // G1 (Control — All Static PDF): skip Mind-Map SUS and modality preference
+    if (personaFitRating === null) {
+      setValidationError('Please select a Study Reflection rating before submitting.');
       return;
     }
 
     onSubmitSus({
-      sus_responses: concreteResponses,
-      sus_total_score: score,
+      sus_responses: null,
+      sus_total_score: null,
       persona_reflection: {
         persona_fit_rating: personaFitRating,
-        modality_preference: modalityPreference,
         open_feedback: openFeedback.trim(),
       },
       completed_at: new Date().toISOString(),
@@ -142,8 +168,8 @@ export function SusCompletionView({
             Study Session Completed — Thank You!
           </h2>
           <p className="text-xs text-slate-600 max-w-lg mx-auto leading-relaxed">
-            All 4 study blocks, cognitive load ratings, assessments, and System Usability Scale responses have been recorded for participant{' '}
-            <strong className="text-slate-900">{session.participant_id}</strong>.
+            Both study blocks, cognitive load ratings, assessments, and final survey responses have been recorded for participant{' '}
+            <strong className="text-slate-900">{session.participant_id}</strong> ({groupInfo.title}).
           </p>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 text-left">
@@ -176,7 +202,11 @@ export function SusCompletionView({
                 SUS Score
               </div>
               <div className="text-sm font-bold text-blue-800 mt-0.5">
-                {session.sus_total_score !== null ? `${session.sus_total_score} / 100` : '—'}
+                {session.sus_total_score !== null
+                  ? `${session.sus_total_score} / 100`
+                  : usesMindmap
+                    ? '—'
+                    : 'N/A (Control)'}
               </div>
             </div>
           </div>
@@ -267,99 +297,116 @@ export function SusCompletionView({
       {/* Intro */}
       <div className="bg-white border border-slate-200 p-5">
         <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-blue-600 text-white">
-          Final Step (11 of 11)
+          Final Step ({TOTAL_RESEARCH_STEPS} of {TOTAL_RESEARCH_STEPS})
         </span>
         <h2 className="text-base font-bold text-slate-900 mt-2">
-          System Usability Scale (SUS) &amp; Persona Reflection
+          {usesMindmap
+            ? 'System Usability Scale (SUS) & Persona Reflection'
+            : 'Final Study Reflection'}
         </h2>
         <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-          Evaluate the <strong>PDF-to-Mindmap</strong> interface you used during your Mind-Map study blocks from the perspective of{' '}
-          <strong>{persona.fullLabel}</strong>.
+          {usesMindmap ? (
+            <>
+              Evaluate the <strong>PDF-to-Mindmap</strong> interface you used during your Mind-Map study block from the perspective of{' '}
+              <strong>{persona.fullLabel}</strong>.
+            </>
+          ) : (
+            <>
+              You completed both passages in the <strong>Static PDF Control</strong> track ({groupInfo.title}). Share a quick reflection from the perspective of{' '}
+              <strong>{persona.fullLabel}</strong> to finish the study.
+            </>
+          )}
         </p>
       </div>
 
-      {/* 10-Item SUS Matrix */}
-      <section className="bg-white border border-slate-200 p-5 space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">
-              Part A — System Usability Scale (1 = Strongly Disagree, 5 = Strongly Agree)
-            </h3>
-            <p className="text-[11px] text-slate-500">
-              Select one rating for each of the 10 statements.
-            </p>
-          </div>
-          <span className="text-[11px] font-semibold text-slate-500">
-            {answeredCount} / 10 rated
-          </span>
-        </div>
-
-        <div className="divide-y divide-slate-100">
-          {SUS_ITEMS.map((item, idx) => (
-            <div
-              key={item.number}
-              className="py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3"
-            >
-              <p className="text-xs text-slate-800 font-medium leading-relaxed md:max-w-[58%]">
-                <span className="font-bold text-slate-500 mr-1.5">{item.number}.</span>
-                {item.text}
+      {/* 10-Item SUS Matrix (G2A / G2B only) */}
+      {usesMindmap && (
+        <section className="bg-white border border-slate-200 p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Part A — System Usability Scale (1 = Strongly Disagree, 5 = Strongly Agree)
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                Select one rating for each of the 10 statements.
               </p>
-
-              <div className="flex items-center justify-between md:justify-end gap-2 shrink-0">
-                <span className="text-[10px] text-slate-400 mr-1 hidden sm:inline">
-                  Disagree
-                </span>
-                {[1, 2, 3, 4, 5].map((rating) => {
-                  const checked = susValues[idx] === rating;
-                  return (
-                    <label
-                      key={rating}
-                      className={`w-9 h-9 flex items-center justify-center border text-xs font-bold cursor-pointer transition-colors ${
-                        checked
-                          ? 'bg-blue-600 border-blue-600 text-white'
-                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-400'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name={`sus-${item.number}`}
-                        value={rating}
-                        checked={checked}
-                        onChange={() =>
-                          setSusValues((prev) => {
-                            const next = [...prev];
-                            next[idx] = rating;
-                            return next;
-                          })
-                        }
-                        className="sr-only"
-                      />
-                      {rating}
-                    </label>
-                  );
-                })}
-                <span className="text-[10px] text-slate-400 ml-1 hidden sm:inline">
-                  Agree
-                </span>
-              </div>
             </div>
-          ))}
-        </div>
-      </section>
+            <span className="text-[11px] font-semibold text-slate-500">
+              {answeredCount} / 10 rated
+            </span>
+          </div>
 
-      {/* 2 Persona-Fit Reflection Items */}
+          <div className="divide-y divide-slate-100">
+            {SUS_ITEMS.map((item, idx) => (
+              <div
+                key={item.number}
+                className="py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3"
+              >
+                <p className="text-xs text-slate-800 font-medium leading-relaxed md:max-w-[58%]">
+                  <span className="font-bold text-slate-500 mr-1.5">{item.number}.</span>
+                  {item.text}
+                </p>
+
+                <div className="flex items-center justify-between md:justify-end gap-2 shrink-0">
+                  <span className="text-[10px] text-slate-400 mr-1 hidden sm:inline">
+                    Disagree
+                  </span>
+                  {[1, 2, 3, 4, 5].map((rating) => {
+                    const checked = susValues[idx] === rating;
+                    return (
+                      <label
+                        key={rating}
+                        className={`w-9 h-9 flex items-center justify-center border text-xs font-bold cursor-pointer transition-colors ${
+                          checked
+                            ? 'bg-blue-600 border-blue-600 text-white'
+                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-400'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name={`sus-${item.number}`}
+                          value={rating}
+                          checked={checked}
+                          onChange={() =>
+                            setSusValues((prev) => {
+                              const next = [...prev];
+                              next[idx] = rating;
+                              return next;
+                            })
+                          }
+                          className="sr-only"
+                        />
+                        {rating}
+                      </label>
+                    );
+                  })}
+                  <span className="text-[10px] text-slate-400 ml-1 hidden sm:inline">
+                    Agree
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Persona / Study Reflection */}
       <section className="bg-white border border-slate-200 p-5 space-y-5">
         <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
           <Sparkles className="w-4 h-4 text-blue-600" />
           <h3 className="text-sm font-bold text-slate-900">
-            Part B — Persona-Fit Reflection ({persona.shortName})
+            {usesMindmap
+              ? `Part B — Persona-Fit Reflection (${persona.shortName})`
+              : `Study Reflection (${persona.shortName})`}
           </h3>
         </div>
 
-        {/* Reflection 1: Persona-fit 1-5 rating */}
+        {/* Reflection 1: 1-5 rating */}
         <div className="space-y-2">
           <p className="text-xs font-semibold text-slate-800">
-            1. How effectively did the Mind-Map scaffolding (Progressive Disclosure, Focus Mode, 1-Click Simplify, Micro-Quiz, TTS) address your assigned persona’s cognitive bottleneck?
+            {usesMindmap
+              ? '1. How effectively did the Mind-Map scaffolding (Progressive Disclosure, Focus Mode, 1-Click Simplify, Micro-Quiz, TTS) support your study under this persona?'
+              : '1. How manageable was studying both Social Studies and Physics using static PDF notes under this persona?'}
           </p>
           <div className="flex flex-wrap gap-2">
             {[
@@ -385,32 +432,34 @@ export function SusCompletionView({
           </div>
         </div>
 
-        {/* Reflection 2: Preferred modality + optional qualitative note */}
-        <div className="space-y-2">
-          <p className="text-xs font-semibold text-slate-800">
-            2. Overall, which study modality would your persona prefer for O-Level exam revision?
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {[
-              { val: 'mindmap' as const, label: 'Interactive Mind Map (PDF-to-Mindmap)' },
-              { val: 'pdf' as const, label: 'Static PDF Handout' },
-              { val: 'no_preference' as const, label: 'No Strong Preference' },
-            ].map((opt) => (
-              <button
-                key={opt.val}
-                type="button"
-                onClick={() => setModalityPreference(opt.val)}
-                className={`px-3 py-2 border text-xs font-semibold cursor-pointer ${
-                  modalityPreference === opt.val
-                    ? 'bg-slate-800 border-slate-800 text-white'
-                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
+        {/* Reflection 2: Preferred modality (G2A / G2B only) */}
+        {usesMindmap && (
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-slate-800">
+              2. Overall, which study modality would your persona prefer for O-Level exam revision?
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { val: 'mindmap' as const, label: 'Interactive Mind Map (PDF-to-Mindmap)' },
+                { val: 'pdf' as const, label: 'Static PDF Handout' },
+                { val: 'no_preference' as const, label: 'No Strong Preference' },
+              ].map((opt) => (
+                <button
+                  key={opt.val}
+                  type="button"
+                  onClick={() => setModalityPreference(opt.val)}
+                  className={`px-3 py-2 border text-xs font-semibold cursor-pointer ${
+                    modalityPreference === opt.val
+                      ? 'bg-slate-800 border-slate-800 text-white'
+                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="space-y-1.5">
           <label

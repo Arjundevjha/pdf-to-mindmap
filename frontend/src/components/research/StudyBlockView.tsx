@@ -12,7 +12,7 @@ const RECOMMENDED_STUDY_MS = 5 * 60_000; // 5 minutes recommended window
 
 interface StudyBlockViewProps {
   participantId: string;
-  blockNumber: 1 | 2 | 3 | 4;
+  blockNumber: 1 | 2;
   topic: ResearchTopic;
   modality: Modality;
   isSubmitting: boolean;
@@ -154,7 +154,7 @@ export function StudyBlockView({
       <div className="bg-white border border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-slate-800 text-white shrink-0">
-            Block {blockNumber} of 4
+            Block {blockNumber} of 2
           </span>
           <span
             className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider shrink-0 ${

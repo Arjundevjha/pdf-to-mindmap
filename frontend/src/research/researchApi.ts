@@ -252,7 +252,7 @@ export async function signUpResearchParticipant(
     } catch (err) {
       const explicitError = extractAuthErrorMessage(err, 'Unable to create account.');
       if (explicitError) {
-        throw new Error(explicitError);
+        throw new Error(explicitError, { cause: err });
       }
       console.warn('[researchApi] Cloud sign-up failed; falling back to local cache:', err);
     }
@@ -332,7 +332,7 @@ export async function signInResearchParticipant(
     } catch (err) {
       const explicitError = extractAuthErrorMessage(err, 'Invalid username or password.');
       if (explicitError) {
-        throw new Error(explicitError);
+        throw new Error(explicitError, { cause: err });
       }
       console.warn('[researchApi] Cloud sign-in failed; falling back to local cache:', err);
     }
@@ -364,7 +364,7 @@ export async function signInResearchParticipant(
     return { session: resumed, resumed: true, syncedToCloud: false };
   } catch (err) {
     if (err instanceof Error) throw err;
-    throw new Error('Invalid username or password.');
+    throw new Error('Invalid username or password.', { cause: err });
   }
 }
 
