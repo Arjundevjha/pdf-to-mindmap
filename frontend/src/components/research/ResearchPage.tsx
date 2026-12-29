@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   FlaskConical,
   ArrowLeft,
@@ -34,6 +34,7 @@ import {
   clearLastActiveParticipantId,
   getLastActiveParticipantId,
   loadLocalSessionCache,
+  refreshResearchSession,
   signInResearchParticipant,
   signUpResearchParticipant,
   updateResearchSession,
@@ -90,6 +91,31 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
     () => session?.pre_test_answers?.answers ?? {}
   );
   const [preTestError, setPreTestError] = useState('');
+
+  // Re-sync cached session with Supabase on mount so cross-device progress is never overwritten
+  useEffect(() => {
+    if (!session || session.local_only || !session.session_token) return;
+    let cancelled = false;
+    refreshResearchSession(session).then((res) => {
+      if (cancelled) return;
+      if (res.expired) {
+        clearLastActiveParticipantId();
+        setSession(null);
+        toast.info('Signed in on another device — please sign in again to continue.');
+        return;
+      }
+      if (res.syncedToCloud) {
+        setSession(res.session);
+        setPreTestAnswers(res.session.pre_test_answers?.answers ?? {});
+        setSyncedToCloud(true);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+    // Run once on initial mount for cached session hydration
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const persistUpdate = useCallback(
     async (patch: Partial<ResearchSessionRecord>) => {

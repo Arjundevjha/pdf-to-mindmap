@@ -123,6 +123,7 @@ test('normalizeUsername and validateCredentials enforce case-insensitive trimmin
   assert.ok(validateCredentials('ab', 'pass1234')); // too short
   assert.ok(validateCredentials('bad user!', 'pass1234')); // invalid chars
   assert.ok(validateCredentials('alice_01', '123')); // password < 4 chars
+  assert.ok(validateCredentials('alice_01', 'a'.repeat(73))); // password > 72 bytes
 });
 
 test('computeSusScore matches Brooke (1996) formula and rejects invalid inputs', () => {

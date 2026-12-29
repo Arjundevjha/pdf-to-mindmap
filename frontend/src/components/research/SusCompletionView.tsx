@@ -143,9 +143,7 @@ export function SusCompletionView({
       a.href = url;
       const dateTag = new Date().toISOString().slice(0, 10);
       a.download = `srp_research_export_${dateTag}.csv`;
-      document.body.appendChild(a);
       a.click();
-      document.body.removeChild(a);
       URL.revokeObjectURL(url);
       setExportStatus(`Exported ${rowCount} participant row(s) (source: ${source}).`);
     } catch (err) {

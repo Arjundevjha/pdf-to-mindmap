@@ -76,8 +76,9 @@ export function validateCredentials(username: string, password: string): string 
   if (!/^[a-z0-9_.-]{3,32}$/.test(normalized)) {
     return 'Username must be 3–32 characters using letters, numbers, underscores, dots, or hyphens.';
   }
-  if (password.length < 4) {
-    return 'Password must be at least 4 characters.';
+  const byteLength = new TextEncoder().encode(password).length;
+  if (password.length < 4 || byteLength > 72) {
+    return 'Password must be between 4 and 72 characters.';
   }
   return null;
 }

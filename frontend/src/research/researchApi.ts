@@ -20,7 +20,7 @@ const LOCAL_AUTH_PREFIX = 'research_local_auth_v2_';
 const ACTIVE_SESSION_KEY = 'research_active_participant_v2';
 
 const SESSION_SELECT_COLUMNS =
-  'participant_id, username, access_code, counterbalance_group, assigned_persona, current_step, pre_test_answers, block_results, sus_responses, sus_total_score, persona_reflection, completed_at, created_at, updated_at';
+  'participant_id, counterbalance_group, assigned_persona, current_step, pre_test_answers, block_results, sus_responses, sus_total_score, persona_reflection, completed_at, created_at, updated_at';
 
 interface LocalAuthEntry {
   participant_id: string;
@@ -35,13 +35,15 @@ async function sleep(ms: number): Promise<void> {
 function isNonRetryableSupabaseError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   const code = String((err as { code?: unknown }).code || '');
-  // Do not retry deterministic Postgres constraint/auth/permission/schema errors
+  // Do not retry deterministic Postgres constraint/auth/permission/schema/RPC errors
   return (
     code.startsWith('22') ||
     code.startsWith('23') ||
     code === '28000' ||
     code === '42501' ||
-    code === '42P01'
+    code === '42883' ||
+    code === '42P01' ||
+    code === 'PGRST202'
   );
 }
 
@@ -217,8 +219,14 @@ function extractAuthErrorMessage(err: unknown, fallback: string): string | null 
   if (code === '28000' || msg.includes('INVALID_LOGIN')) {
     return 'Invalid username or password.';
   }
+  if (msg.includes('INVALID_SESSION')) {
+    return 'Your session expired or was signed in on another device. Please sign in again.';
+  }
   if (code === '22023' || msg.includes('INVALID_USERNAME') || msg.includes('INVALID_PASSWORD')) {
     return msg.replace(/^INVALID_(USERNAME|PASSWORD):\s*/i, '') || fallback;
+  }
+  if (code === 'PGRST202' || code === '42883') {
+    return 'Study database migration has not been applied yet. Please contact the researcher.';
   }
   return null;
 }
@@ -249,16 +257,23 @@ export async function signUpResearchParticipant(
         saveLocalSessionCache(session);
         return { session, resumed: false, syncedToCloud: true };
       }
+      throw new Error('Unexpected empty response from study server.');
     } catch (err) {
       const explicitError = extractAuthErrorMessage(err, 'Unable to create account.');
       if (explicitError) {
         throw new Error(explicitError, { cause: err });
       }
-      console.warn('[researchApi] Cloud sign-up failed; falling back to local cache:', err);
+      throw new Error(
+        'Unable to reach the study database right now. Please check your connection and try again.',
+        { cause: err }
+      );
     }
   }
 
-  // Offline / Local-only fallback
+  // Offline / Unconfigured local-only fallback (prefixed LOCAL- so it can never collide with cloud P01)
+  if (!globalThis.crypto?.subtle) {
+    throw new Error('Offline sign-up requires a secure context (HTTPS or localhost).');
+  }
   const existingAuth = localStorage.getItem(`${LOCAL_AUTH_PREFIX}${username}`);
   if (existingAuth) {
     throw new Error('That username is already taken. Try another username or switch to Sign In.');
@@ -267,19 +282,19 @@ export async function signUpResearchParticipant(
   const localSessions = getAllLocalSessions();
   let maxNum = 0;
   for (const s of localSessions) {
-    const match = /^P(\d+)$/.exec(s.participant_id);
+    const match = /^LOCAL-(\d+)$/.exec(s.participant_id);
     if (match) {
       maxNum = Math.max(maxNum, Number.parseInt(match[1], 10));
     }
   }
-  const participantId = `P${String(maxNum + 1).padStart(2, '0')}`;
+  const participantId = `LOCAL-${String(maxNum + 1).padStart(2, '0')}`;
   const assignment = pickBalancedAssignment(localSessions);
   const salt = generateLocalSalt();
   const hash = await hashLocalPassword(salt, password);
 
   const localSession: ResearchSessionRecord = {
     participant_id: participantId,
-    username,
+    local_only: true,
     access_code: null,
     counterbalance_group: assignment.counterbalance_group,
     assigned_persona: assignment.assigned_persona,
@@ -329,16 +344,23 @@ export async function signInResearchParticipant(
         saveLocalSessionCache(session);
         return { session, resumed: true, syncedToCloud: true };
       }
+      throw new Error('Invalid username or password.');
     } catch (err) {
       const explicitError = extractAuthErrorMessage(err, 'Invalid username or password.');
       if (explicitError) {
         throw new Error(explicitError, { cause: err });
       }
-      console.warn('[researchApi] Cloud sign-in failed; falling back to local cache:', err);
+      throw new Error(
+        'Unable to reach the study database right now. Please check your connection and try again.',
+        { cause: err }
+      );
     }
   }
 
-  // Offline / Local-only fallback
+  // Offline / Unconfigured local-only fallback
+  if (!globalThis.crypto?.subtle) {
+    throw new Error('Offline sign-in requires a secure context (HTTPS or localhost).');
+  }
   const rawAuth = localStorage.getItem(`${LOCAL_AUTH_PREFIX}${username}`);
   if (!rawAuth) {
     throw new Error('Invalid username or password.');
@@ -368,6 +390,39 @@ export async function signInResearchParticipant(
   }
 }
 
+export async function refreshResearchSession(
+  currentSession: ResearchSessionRecord
+): Promise<{ session: ResearchSessionRecord; syncedToCloud: boolean; expired?: boolean }> {
+  if (currentSession.local_only || !currentSession.session_token) {
+    return { session: currentSession, syncedToCloud: false };
+  }
+
+  const client = await getResearchSupabaseClient();
+  if (!client) {
+    return { session: currentSession, syncedToCloud: false };
+  }
+
+  try {
+    const data = await querySupabaseWithRetry(() =>
+      client.rpc('research_get_session', {
+        p_session_token: currentSession.session_token,
+      })
+    );
+    if (data && typeof data === 'object') {
+      const cloudSession = data as ResearchSessionRecord;
+      saveLocalSessionCache(cloudSession);
+      return { session: cloudSession, syncedToCloud: true };
+    }
+  } catch (err) {
+    const code = String((err as { code?: unknown })?.code || '');
+    if (code === '28000' || (err instanceof Error && err.message.includes('INVALID_SESSION'))) {
+      return { session: currentSession, syncedToCloud: false, expired: true };
+    }
+    console.warn('[researchApi] Failed to refresh session from Supabase:', err);
+  }
+  return { session: currentSession, syncedToCloud: false };
+}
+
 export async function updateResearchSession(
   currentSession: ResearchSessionRecord,
   patch: Partial<ResearchSessionRecord>
@@ -381,6 +436,10 @@ export async function updateResearchSession(
   // Always save locally first so tab close never loses progress
   saveLocalSessionCache(merged);
 
+  if (merged.local_only || !merged.session_token) {
+    return { session: merged, syncedToCloud: false };
+  }
+
   const client = await getResearchSupabaseClient();
   if (!client) {
     return { session: merged, syncedToCloud: false };
@@ -388,20 +447,17 @@ export async function updateResearchSession(
 
   try {
     const data = await querySupabaseWithRetry(() =>
-      client
-        .from('research_sessions')
-        .update({
+      client.rpc('research_update_session', {
+        p_session_token: merged.session_token,
+        p_patch: {
           current_step: merged.current_step,
           pre_test_answers: merged.pre_test_answers,
           block_results: merged.block_results,
           sus_responses: merged.sus_responses,
-          sus_total_score: merged.sus_total_score,
           persona_reflection: merged.persona_reflection,
           completed_at: merged.completed_at,
-        })
-        .eq('participant_id', merged.participant_id)
-        .select(SESSION_SELECT_COLUMNS)
-        .single()
+        },
+      })
     );
 
     const synced = (data as ResearchSessionRecord) || merged;
