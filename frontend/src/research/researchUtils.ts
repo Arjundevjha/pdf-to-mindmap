@@ -1,6 +1,7 @@
 import {
   COUNTERBALANCE_MATRIX,
   type CounterbalanceGroup,
+  type PersonaId,
   type ResearchMcqQuestion,
   type TopicId,
 } from '../data/researchTopics.ts';
@@ -11,26 +12,94 @@ import type {
   ResearchSessionRecord,
 } from './researchTypes.ts';
 
+export const TOTAL_RESEARCH_STEPS = 7;
+
 export interface StepMetadata {
   step: number;
   phase: 'login' | 'briefing' | 'pretest' | 'study' | 'postblock' | 'sus';
   label: string;
-  blockNumber?: 1 | 2 | 3 | 4;
+  blockNumber?: 1 | 2;
+}
+
+export function groupUsesMindmap(group: CounterbalanceGroup): boolean {
+  return COUNTERBALANCE_MATRIX[group].some((item) => item.modality === 'mindmap');
+}
+
+const BALANCED_CELLS: Array<{
+  counterbalance_group: CounterbalanceGroup;
+  assigned_persona: PersonaId;
+  weight: number;
+}> = [
+  { counterbalance_group: 'G1', assigned_persona: 'CONTROL', weight: 2 },
+  { counterbalance_group: 'G2A', assigned_persona: 'ADHD', weight: 1 },
+  { counterbalance_group: 'G1', assigned_persona: 'ADHD', weight: 2 },
+  { counterbalance_group: 'G2B', assigned_persona: 'CONTROL', weight: 1 },
+  { counterbalance_group: 'G2A', assigned_persona: 'CONTROL', weight: 1 },
+  { counterbalance_group: 'G2B', assigned_persona: 'ADHD', weight: 1 },
+];
+
+export function pickBalancedAssignment(
+  existing: Array<{
+    counterbalance_group: CounterbalanceGroup;
+    assigned_persona: PersonaId;
+  }>
+): { counterbalance_group: CounterbalanceGroup; assigned_persona: PersonaId } {
+  const counts = new Map<string, number>();
+  for (const row of existing) {
+    const key = `${row.counterbalance_group}:${row.assigned_persona}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+
+  let best = BALANCED_CELLS[0];
+  let bestScore = Infinity;
+  for (const cell of BALANCED_CELLS) {
+    const key = `${cell.counterbalance_group}:${cell.assigned_persona}`;
+    const score = (counts.get(key) ?? 0) / cell.weight;
+    if (score < bestScore) {
+      bestScore = score;
+      best = cell;
+    }
+  }
+
+  return {
+    counterbalance_group: best.counterbalance_group,
+    assigned_persona: best.assigned_persona,
+  };
+}
+
+export function normalizeUsername(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+export function validateCredentials(username: string, password: string): string | null {
+  const normalized = normalizeUsername(username);
+  if (!/^[a-z0-9_.-]{3,32}$/.test(normalized)) {
+    return 'Username must be 3–32 characters using letters, numbers, underscores, dots, or hyphens.';
+  }
+  if (password.length < 4) {
+    return 'Password must be at least 4 characters.';
+  }
+  return null;
 }
 
 export function getStepMetadata(
   step: number,
   group?: CounterbalanceGroup
 ): StepMetadata {
-  const clamped = Math.max(0, Math.min(11, Math.floor(step)));
+  const clamped = Math.max(0, Math.min(TOTAL_RESEARCH_STEPS, Math.floor(step)));
 
-  if (clamped === 0) return { step: 0, phase: 'login', label: 'Participant Login' };
-  if (clamped === 1) return { step: 1, phase: 'briefing', label: 'Persona Briefing' };
+  if (clamped === 0) return { step: 0, phase: 'login', label: 'Participant Sign In' };
+  if (clamped === 1) return { step: 1, phase: 'briefing', label: 'Assigned Group & Instructions' };
   if (clamped === 2) return { step: 2, phase: 'pretest', label: 'Baseline Pre-Test' };
-  if (clamped === 11) return { step: 11, phase: 'sus', label: 'Final SUS & Completion' };
+  if (clamped === TOTAL_RESEARCH_STEPS) {
+    const label = group && !groupUsesMindmap(group)
+      ? 'Final Reflection & Completion'
+      : 'Final SUS & Completion';
+    return { step: TOTAL_RESEARCH_STEPS, phase: 'sus', label };
+  }
 
-  // Steps 3..10 map to Blocks 1..4 (odd = study, even = post-block survey/test)
-  const blockNumber = (Math.floor((clamped - 3) / 2) + 1) as 1 | 2 | 3 | 4;
+  // Steps 3..6 map to Blocks 1..2 (odd = study, even = post-block survey/test)
+  const blockNumber = (Math.floor((clamped - 3) / 2) + 1) as 1 | 2;
   const isStudy = clamped % 2 === 1;
   const schedule = group ? COUNTERBALANCE_MATRIX[group]?.[blockNumber - 1] : undefined;
   const modalityTag = schedule
@@ -132,7 +201,7 @@ export function buildPreTestPayload(
   allQuestions: ResearchMcqQuestion[],
   answers: Record<string, number>
 ): PreTestAnswersPayload {
-  const topics: TopicId[] = ['S1', 'S2', 'H1', 'H2'];
+  const topics: TopicId[] = ['S1', 'H2'];
   const topic_scores = {} as Record<TopicId, number>;
 
   for (const topicId of topics) {
@@ -207,8 +276,6 @@ export function buildExportSummaryRowsFromSessions(
     const blocks: Array<{ key: string; data?: BlockResultRecord }> = [
       { key: 'block_1', data: s.block_results?.block_1 },
       { key: 'block_2', data: s.block_results?.block_2 },
-      { key: 'block_3', data: s.block_results?.block_3 },
-      { key: 'block_4', data: s.block_results?.block_4 },
     ];
 
     const enriched = blocks.map(({ key, data }) => {
