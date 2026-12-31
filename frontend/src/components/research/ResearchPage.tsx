@@ -718,7 +718,7 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
           </div>
         )}
 
-        {/* STEP 2: Baseline Pre-Test (4 MCQs across S1 Physics & H2 Social Studies) */}
+        {/* STEP 2: Baseline Pre-Test (4 MCQs across S1 Mathematics & H2 Social Studies) */}
         {stepMeta.phase === 'pretest' && (
           <form
             onSubmit={handleSubmitPreTest}
@@ -733,7 +733,7 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
                   Prior Knowledge Check ({ALL_PRETEST_QUESTIONS.length} Questions)
                 </h2>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Answer 2 quick baseline questions per topic (Physics and Social Studies) before seeing any study material. Guessing is fine if unsure.
+                  Answer 2 quick baseline questions per topic (Mathematics and Social Studies) before seeing any study material. Guessing is fine if unsure.
                 </p>
               </div>
               <div className="px-3 py-1.5 bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700">

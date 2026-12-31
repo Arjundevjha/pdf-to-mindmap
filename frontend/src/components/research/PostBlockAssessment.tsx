@@ -279,9 +279,9 @@ export function PostBlockAssessment({
           <span>
             {isSubmitting
               ? 'Saving Responses...'
-              : blockNumber < 4
+              : blockNumber < 2
                 ? `Submit & Continue to Block ${blockNumber + 1}`
-                : 'Submit & Continue to Final SUS Survey'}
+                : 'Submit & Continue to Final Survey'}
           </span>
           <ArrowRight className="w-3.5 h-3.5" />
         </button>

@@ -404,7 +404,7 @@ export function SusCompletionView({
           <p className="text-xs font-semibold text-slate-800">
             {usesMindmap
               ? '1. How effectively did the Mind-Map scaffolding (Progressive Disclosure, Focus Mode, 1-Click Simplify, Micro-Quiz, TTS) support your study under this persona?'
-              : '1. How manageable was studying both Social Studies and Physics using static PDF notes under this persona?'}
+              : '1. How manageable was studying both Social Studies and Mathematics using static PDF notes under this persona?'}
           </p>
           <div className="flex flex-wrap gap-2">
             {[
