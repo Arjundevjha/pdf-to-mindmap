@@ -40,7 +40,7 @@ export function StaticPdfViewer({
       <div className="h-10 bg-slate-800 text-slate-200 px-4 flex items-center justify-between text-xs shrink-0 select-none">
         <div className="flex items-center gap-2 truncate">
           <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <span className="font-medium truncate">{pdfContent.documentTitle}.pdf</span>
+          <span className="font-medium truncate">Study Reading Passage</span>
         </div>
         <span className="text-[11px] text-slate-400 shrink-0">
           Static PDF Viewer • Read-Only
@@ -54,19 +54,6 @@ export function StaticPdfViewer({
         className="flex-1 overflow-y-auto p-4 sm:p-8 flex justify-center"
       >
         <article className="w-full max-w-[760px] bg-white shadow-md border border-slate-300/80 px-6 sm:px-12 py-8 sm:py-10 text-slate-800 h-fit">
-          {/* Paper Header */}
-          <header className="border-b-2 border-slate-800 pb-4 mb-6">
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-500 mb-1">
-              {pdfContent.sourceTag}
-            </p>
-            <h1 className="text-xl sm:text-2xl font-serif font-bold text-slate-900 leading-snug">
-              {pdfContent.documentTitle}
-            </h1>
-            <p className="text-sm text-slate-600 mt-1 font-serif italic">
-              {pdfContent.subtitle}
-            </p>
-          </header>
-
           {/* Document Sections */}
           <div className="space-y-6 font-serif leading-7 text-[15px] text-slate-800">
             {pdfContent.sections.map((section, idx) => (

@@ -158,14 +158,14 @@ export const SUS_ITEMS: Array<{ number: number; text: string; positive: boolean 
 export const RESEARCH_TOPICS: Record<TopicId, ResearchTopic> = {
   S1: {
     id: 'S1',
-    title: 'Complex Numbers in Cartesian Form (Section 4.1)',
+    title: 'Complex Numbers in Cartesian Form',
     subjectLabel: 'Mathematics (S1)',
     domain: 'STEM',
     estimatedReadMinutes: 5,
     pdfContent: {
-      documentTitle: '4.1 Complex Numbers in Cartesian Form',
-      subtitle: 'Real to Complex Extension, Operations, Conjugates, Equations & Conjugate Roots',
-      sourceTag: 'Static Reference Handout • Topic S1 (STEM — Mathematics)',
+      documentTitle: 'Complex Numbers in Cartesian Form',
+      subtitle: 'Operations, Conjugates, Equations & Conjugate Roots',
+      sourceTag: 'Topic S1',
       sections: [
         {
           heading: '1. Real to Complex Extension & Cartesian Form',
@@ -396,14 +396,14 @@ export const RESEARCH_TOPICS: Record<TopicId, ResearchTopic> = {
 
   H2: {
     id: 'H2',
-    title: 'Attributes of Citizenship & Roles of Government (Chapters 1 & 2)',
+    title: 'Attributes of Citizenship & Roles of Government',
     subjectLabel: 'O-Level Social Studies (H2)',
     domain: 'Humanities',
     estimatedReadMinutes: 5,
     pdfContent: {
-      documentTitle: 'SHSS Social Studies Consolidated Revision — Chapters 1 & 2',
-      subtitle: 'Attributes That Shape Citizenship & The Roles of Government in Singapore',
-      sourceTag: 'Static Reference Handout • Topic H2 (Humanities — Social Studies)',
+      documentTitle: 'Attributes of Citizenship & Roles of Government',
+      subtitle: 'Citizenship & Government Roles',
+      sourceTag: 'Topic H2',
       sections: [
         {
           heading: 'Chapter 1: 1.1 Citizenship Is Shaped by Legal Status',
