@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   FlaskConical,
   ArrowLeft,
@@ -74,6 +74,11 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
   const [syncedToCloud, setSyncedToCloud] = useState<boolean | null>(null);
   const [showPersonaDrawer, setShowPersonaDrawer] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const mainScrollRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    mainScrollRef.current?.scrollTo({ top: 0 });
+  }, [session?.current_step]);
 
   // Step 0 Self-Service Auth Form State
   const [authMode, setAuthMode] = useState<'signup' | 'signin'>('signup');
@@ -283,7 +288,7 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
   // STEP 0: Self-Service Sign Up / Sign In Screen
   if (!session || session.current_step === 0) {
     return (
-      <div className="min-h-screen w-full bg-slate-50 font-sans flex flex-col">
+      <div className="h-screen w-full bg-slate-50 font-sans flex flex-col overflow-hidden">
         {/* Minimal Top Nav */}
         <header className="h-[52px] bg-white border-b border-slate-200 px-4 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
@@ -302,8 +307,8 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
           </button>
         </header>
 
-        <main className="flex-1 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white border border-slate-200 p-6 sm:p-8 space-y-5">
+        <main className="flex-1 min-h-0 overflow-y-auto flex p-4">
+          <div className="w-full max-w-md m-auto bg-white border border-slate-200 p-6 sm:p-8 space-y-5">
             <div>
               <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">
                 Step 0 of {TOTAL_RESEARCH_STEPS} • Participant Account
@@ -466,9 +471,9 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
     : null;
 
   return (
-    <div className="min-h-screen w-full bg-slate-50 font-sans flex flex-col">
+    <div className="h-screen w-full bg-slate-50 font-sans flex flex-col overflow-hidden">
       {/* Persistent Research Header Bar */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shrink-0">
+      <header className="bg-white border-b border-slate-200 z-30 shrink-0">
         <div className="h-[54px] px-4 flex items-center justify-between gap-3">
           {/* Left: Participant ID, Group, Collapsible Persona Card Trigger */}
           <div className="flex items-center gap-2.5 min-w-0">
@@ -587,7 +592,7 @@ export function ResearchPage({ onNavigateHome }: ResearchPageProps) {
       </header>
 
       {/* Main Step Content */}
-      <main className="flex-1 w-full">
+      <main ref={mainScrollRef} className="flex-1 min-h-0 w-full overflow-y-auto">
         {/* STEP 1: Auto-Assigned Group, Persona & Study Instructions */}
         {stepMeta.phase === 'briefing' && (
           <div className="w-full max-w-3xl mx-auto px-4 py-8 space-y-6">
